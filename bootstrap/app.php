@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect::class,
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
-            \App\Http\Middleware\SetNoindexRobotsForMcqPracticeCheck::class,
+            \App\Http\Middleware\SetNoindexRobotsForAuxiliaryUrls::class,
         ]);
 
         $middleware->alias([
