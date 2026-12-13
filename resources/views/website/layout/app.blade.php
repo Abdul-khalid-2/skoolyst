@@ -230,11 +230,7 @@
     <!-- ==================== JAVASCRIPT ==================== -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
     
-    <!-- Global asset base URL for JS components (e.g., product-modal.js) -->
-    <script>
-        window.assetBaseUrl = "{{ asset('website') }}";
-    </script>
-    
+    {{-- [SK-CLEAN-002 | 2026-12-13] window.assetBaseUrl hata diya: sirf product-modal.js ke liye tha, ab koi use nahi karta. --}}
     @stack('scripts')
 
     <script>
