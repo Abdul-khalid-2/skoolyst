@@ -67,13 +67,8 @@ class DashboardControlle extends Controller
                 ->get();
 
             return view('dashboard.dashboard', compact('school', 'stats', 'recentReviews', 'upcomingEvents'));
-        } elseif (auth()->user()->hasRole('shop-owner')) {
-            // The Shop module (admin UI, backend, and database tables) has been
-            // fully removed (2026-09-29). The 'shop-owner' Spatie role itself is
-            // left alone (a role/permission row, not app code) — a user still
-            // holding it simply gets a 404 here instead of a dashboard.
-            abort(404, 'The shop dashboard has been removed.');
         } else {
+            // [SK-CLEAN-008 | 2026-12-13] shop-owner branch hata di: Shop module alag app (store.skoolyst.com) ban chuka hai.
             return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
         }
     }
