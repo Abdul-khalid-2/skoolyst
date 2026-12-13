@@ -1,0 +1,32 @@
+# Skoolyst School Directory (Laravel) - CLAUDE.md
+
+## Project at a glance
+- Laravel app: school directory + school videos. Branch `master` (live), `main` = sirf backup.
+- Blogs, MCQs, Store ab alag apps hain (blog./mcqs./store.skoolyst.com). Is app mein unka code nahi rehna.
+- Dusre apps (skoolyst-ads, skoolyst-blogs, skoolyst-documentation, skoolyst_mcqs, social, socialstaging, teachers-resume, skoolyst-store) ko is repo ke kaam mein mat chhedna.
+- Purani migrations delete nahi karni; naya DB badlaav sirf Khalid ke kehne par.
+
+## Working rules for Claude
+- Har kaam nayi branch par (master ki taaza copy se), main/master par seedha commit nahi. Push tab hi jab Khalid token de.
+- Har change par Roman Urdu comment: `[SK-<PREFIX>-NNN | YYYY-MM-DD]` (SEC, PERF, SEO, AGT, TEST, CLEAN). ID kabhi dohrao nahi.
+- Commented-out code nahi; purana code hata do (git history mein hai). Koi maloomat apni taraf se mat gharo.
+- Naya package sirf wajah ke saath poochkar.
+
+## Change log
+| ID | File | Kya badla | Kyun | Verify |
+|----|------|-----------|------|--------|
+| SK-CLEAN-001 | app/Http/Controllers/CouponUsageController.php, CouponApplicableController.php | Hata diye (khaali stubs) | Shop module alag app hai, koi route/reference nahi | grep: koi reference nahi; php -l ok |
+| SK-CLEAN-002 | resources/views/website/layout/app.blade.php | `window.assetBaseUrl` script hata diya | Sirf product-modal.js ke liye tha | grep: koi use nahi; Blade compile test verify nahi hua |
+| SK-CLEAN-003 | resources/views/dashboard/index.blade.php | File hata di | Purana static Products/Orders template, kisi view()/route se use nahi | grep: koi reference nahi |
+| SK-CLEAN-004 | resources/views/dashboard/videos/dashboard.blade.php | File hata di | `$shops` use karti thi, kahin render nahi hoti | grep: koi reference nahi |
+| SK-CLEAN-005 | resources/views/website/school_profile_bk.blade.php | File hata di | Backup copy, koi reference nahi | grep: koi reference nahi |
+| SK-CLEAN-006 | app/Enums/InstructionMedium.php | File hata di | Product attribute ke liye tha, kahin use nahi | grep: koi reference nahi |
+| SK-CLEAN-007 | app/Models/StudyMaterial.php | `subject_id`, `test_type_id` fillable se hataye | MCQ subject/topic module alag app; DB columns abhi nahi chhede | grep: koi use nahi; php -l ok |
+| SK-CLEAN-008 | routes/web.php, DashboardControlle.php, User.php, RolePermissionSeeder.php | `shop-owner` role ka zikr hata diya | Shop module alag app; purani DB role row abhi nahi chhedi | php -l ok; PC par `php artisan test` verify nahi hua |
+| SK-CLEAN-009 | app/Http/Middleware/SetNoindexRobotsForAuxiliaryUrls.php, bootstrap/app.php | Middleware ka naam MCQ se badal kar Auxiliary kiya | Kaam sirf video URLs ka hai, naam ghalat tha | php -l ok |
+| SK-CLEAN-010 | routes/web.php | Blog/Shop/Quiz ke 410 routes ek chhoti list mein, purane comments aur unused route names hataye | Purane indexed URLs 410 dete rahenge; route names kisi view mein use nahi | php -l ok; `curl.exe -I` verify nahi hua |
+
+## Open decisions (Khalid ke faisle)
+- public/website/blog, public/website/products, public/website/shop ki images (~12 MB) git mein tracked hain; dusri apps in URLs ko use karti hon to delete nahi karni. Verify nahi hua.
+- composer `phpoffice/phpspreadsheet` is app mein kahin use nahi hota (grep). PC par `composer remove phpoffice/phpspreadsheet` chalana hoga (lock file update ke liye).
+- about / how_it_works / insights / advertisement-board ke matn mein MCQs/blog/shop ka zikr hai (content, code nahi).

@@ -72,11 +72,12 @@ class User extends Authenticatable
     }
 
     /**
-     * Users who use the back-office /dashboard (super-admin, school-admin, shop-owner).
+     * Users who use the back-office /dashboard (super-admin, school-admin).
      */
     public function hasDashboardAccess(): bool
     {
-        return $this->hasAnyRole(['super-admin', 'school-admin', 'shop-owner']);
+        // [SK-CLEAN-008 | 2026-12-13] shop-owner role yahan se hata diya (Shop module alag app hai).
+        return $this->hasAnyRole(['super-admin', 'school-admin']);
     }
 
     // Generate UUID automatically
