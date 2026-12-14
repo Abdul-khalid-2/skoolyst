@@ -25,6 +25,7 @@
 | SK-CLEAN-008 | routes/web.php, DashboardControlle.php, User.php, RolePermissionSeeder.php | `shop-owner` role ka zikr hata diya | Shop module alag app; purani DB role row abhi nahi chhedi | php -l ok; PC par `php artisan test` verify nahi hua |
 | SK-CLEAN-009 | app/Http/Middleware/SetNoindexRobotsForAuxiliaryUrls.php, bootstrap/app.php | Middleware ka naam MCQ se badal kar Auxiliary kiya | Kaam sirf video URLs ka hai, naam ghalat tha | php -l ok |
 | SK-CLEAN-010 | routes/web.php | Blog/Shop/Quiz ke 410 routes ek chhoti list mein, purane comments aur unused route names hataye | Purane indexed URLs 410 dete rahenge; route names kisi view mein use nahi | php -l ok; `curl.exe -I` verify nahi hua |
+| SK-TEST-001 | tests/TestCase.php | Test se pehle DB sqlite :memory: ka guard | Cached config ki wajah se test ne asli DB mita diya tha | php -l ok; PC par `php artisan test` verify nahi hua |
 
 ## Open decisions (Khalid ke faisle)
 - public/website/blog, public/website/products, public/website/shop ki images (~12 MB) git mein tracked hain; dusri apps in URLs ko use karti hon to delete nahi karni. Verify nahi hua.
