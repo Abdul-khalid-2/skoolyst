@@ -9,7 +9,6 @@ use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\OAuthClientController;
 use App\Http\Controllers\OAuthController;
-use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/public/en', '/', 301);
@@ -175,12 +174,6 @@ Route::group([
     Route::get('/insights/school-marketing', [AboutController::class, 'schoolMarketing'])->name('insights.school_marketing');
 
     Route::get('/how_it_works', [HomeController::class, 'howItWorks'])->name('website.how_it_works');
-
-    Route::middleware('auth')->group(function () {
-        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-        Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    });
 
     // Route::middleware(['auth'])->group(function () {
     //     Route::prefix('school-image-galleries')->group(function () {
