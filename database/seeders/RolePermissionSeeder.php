@@ -6,6 +6,8 @@ use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class RolePermissionSeeder extends Seeder
 {
@@ -70,13 +72,20 @@ class RolePermissionSeeder extends Seeder
         ]);
         // [SK-CLEAN-008 | 2026-12-13] shop-owner role seeder se hata diya (Shop module alag app hai; DB mein purani role row abhi nahi chhedi).
 
+        // [SK-SEC-003 | 2026-12-15] Hardcoded password hata diya: SEED_SUPER_ADMIN_PASSWORD (.env) se lo, na ho to random banao aur sirf ek baar console par dikhao.
+        $superAdminPassword = env('SEED_SUPER_ADMIN_PASSWORD') ?: Str::random(24);
+
         // Create a super admin user
         $user = User::create([
             'name' => 'Super Admin',
             'email' => 'superadmin@skoolyst.com',
-            'password' => bcrypt('12345678'),
+            'password' => Hash::make($superAdminPassword),
         ]);
         $user->assignRole('super-admin');
+
+        if (! env('SEED_SUPER_ADMIN_PASSWORD')) {
+            $this->command?->warn('Super admin ka random password (sirf abhi dikh raha hai, note kar lo): ' . $superAdminPassword);
+        }
     }
 
 
