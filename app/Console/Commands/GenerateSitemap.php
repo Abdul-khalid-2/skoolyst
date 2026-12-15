@@ -32,7 +32,8 @@ class GenerateSitemap extends Command
             '/compare'                           => 0.7,
             '/videos'                            => 0.7,
             '/testimonials'                      => 0.6,
-            '/how-it-works'                      => 0.6,
+            // [SK-SEO-002 | 2026-12-15] Asli route '/how_it_works' hai; '/how-it-works' live par 404 deta tha.
+            '/how_it_works'                      => 0.6,
             '/about'                             => 0.6,
             '/contact'                           => 0.5,
             '/insights/digital-transformation'   => 0.6,
@@ -43,7 +44,8 @@ class GenerateSitemap extends Command
         foreach ($locales as $locale) {
             foreach ($staticPrefixPaths as $path => $priority) {
                 $sitemap->add(
-                    $this->makeUrl("{$base}/{$locale}".$this->pathSuffix($path), null, $priority)
+                    // [SK-SEO-002 | 2026-12-15] Default locale (en) ke URL bina /en ke: hreflang/canonical se match.
+                    $this->makeUrl($this->localizedLocation($base, $locale, $path), null, $priority)
                 );
             }
         }
@@ -61,7 +63,7 @@ class GenerateSitemap extends Command
             foreach ($cities as $city) {
                 $sitemap->add(
                     $this->makeUrl(
-                        "{$base}/{$locale}/all/schools?location=".rawurlencode($city),
+                        $this->localizedLocation($base, $locale, '/all/schools?location='.rawurlencode($city)),
                         null,
                         0.75
                     )
@@ -80,7 +82,7 @@ class GenerateSitemap extends Command
                 $identifier = $school->slug ?? $school->uuid;
                 $sitemap->add(
                     $this->makeUrl(
-                        "{$base}/{$locale}/school/profile/{$identifier}",
+                        $this->localizedLocation($base, $locale, "/school/profile/{$identifier}"),
                         $school->updated_at,
                         0.8
                     )
@@ -101,7 +103,7 @@ class GenerateSitemap extends Command
         foreach ($locales as $locale) {
             foreach ($categories as $category) {
                 $sitemap->add(
-                    $this->makeUrl("{$base}/{$locale}/videos/category/{$category->slug}", $category->updated_at)
+                    $this->makeUrl($this->localizedLocation($base, $locale, "/videos/category/{$category->slug}"), $category->updated_at)
                 );
             }
         }
@@ -114,7 +116,7 @@ class GenerateSitemap extends Command
         foreach ($locales as $locale) {
             foreach ($videos as $video) {
                 $sitemap->add(
-                    $this->makeUrl("{$base}/{$locale}/videos/{$video->slug}", $video->updated_at)
+                    $this->makeUrl($this->localizedLocation($base, $locale, "/videos/{$video->slug}"), $video->updated_at)
                 );
             }
         }
@@ -128,7 +130,7 @@ class GenerateSitemap extends Command
             foreach ($announcements as $announcement) {
                 $sitemap->add(
                     $this->makeUrl(
-                        "{$base}/{$locale}/announcement/{$announcement->uuid}",
+                        $this->localizedLocation($base, $locale, "/announcement/{$announcement->uuid}"),
                         $announcement->updated_at,
                         0.5
                     )
@@ -143,13 +145,20 @@ class GenerateSitemap extends Command
         return self::SUCCESS;
     }
 
-    private function pathSuffix(string $path): string
+    // [SK-SEO-002 | 2026-12-15] Pehle sab URLs /{locale}/... the (en bhi), jabke hideDefaultLocaleInURL=true par
+    // asli English URL bina /en ke hai. Ab default locale bina prefix, baqi (ur) /ur/... ke saath.
+    private function localizedLocation(string $base, string $locale, string $path): string
     {
-        if ($path === '/' || $path === '') {
-            return '';
+        $path = ($path === '/' || $path === '') ? '' : '/'.ltrim($path, '/');
+
+        $hidePrefix = config('laravellocalization.hideDefaultLocaleInURL', false)
+            && $locale === config('app.locale');
+
+        if ($hidePrefix) {
+            return $path === '' ? $base.'/' : $base.$path;
         }
 
-        return $path[0] === '/' ? $path : '/'.$path;
+        return "{$base}/{$locale}{$path}";
     }
 
     private function makeUrl(string $location, $lastMod = null, float $priority = 0.6): Url
