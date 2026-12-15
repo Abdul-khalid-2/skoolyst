@@ -68,13 +68,7 @@ class RolePermissionSeeder extends Seeder
             'reviews.view',
             'reviews.create',
         ]);
-        $shopOwner = Role::create(['name' => 'shop-owner']);
-        $shopOwner->givePermissionTo([
-            'branches.view',
-            'events.view',
-            'reviews.view',
-            'reviews.create',
-        ]);
+        // [SK-CLEAN-008 | 2026-12-13] shop-owner role seeder se hata diya (Shop module alag app hai; DB mein purani role row abhi nahi chhedi).
 
         // Create a super admin user
         $user = User::create([

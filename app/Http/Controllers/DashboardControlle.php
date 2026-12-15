@@ -67,12 +67,8 @@ class DashboardControlle extends Controller
                 ->get();
 
             return view('dashboard.dashboard', compact('school', 'stats', 'recentReviews', 'upcomingEvents'));
-        } elseif (auth()->user()->hasRole('shop-owner')) {
-            // The Shop admin dashboard was removed (Step 3, 2026-09-10). Shop data,
-            // models and the database are untouched; only this admin UI entry point
-            // is disabled.
-            abort(404, 'The shop dashboard has been removed.');
         } else {
+            // [SK-CLEAN-008 | 2026-12-13] shop-owner branch hata di: Shop module alag app (store.skoolyst.com) ban chuka hai.
             return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
         }
     }

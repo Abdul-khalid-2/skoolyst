@@ -15,8 +15,7 @@ class StudyMaterial extends Model
     protected $fillable = [
         'uuid',
         'user_id',
-        'subject_id',
-        'test_type_id',
+        // [SK-CLEAN-007 | 2026-12-13] subject_id/test_type_id fillable se hata diye: MCQ module alag app hai, yahan koi use nahi (DB columns abhi nahi chhede).
         'title',
         'description',
         'material_type',
@@ -46,16 +45,6 @@ class StudyMaterial extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    public function subject()
-    {
-        return $this->belongsTo(Subject::class);
-    }
-
-    public function testType()
-    {
-        return $this->belongsTo(TestType::class);
     }
 
     public function incrementDownloadCount()

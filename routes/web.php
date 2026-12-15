@@ -1,12 +1,14 @@
 <?php
 
+use App\Http\Controllers\AdController;
 use App\Http\Controllers\AnnouncementController;
-use App\Http\Controllers\BookCategoryController;
-use App\Http\Controllers\BookController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\DashboardControlle;
+use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\OAuthClientController;
+use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -56,7 +58,7 @@ Route::group([
     'middleware' => ['localize', 'localizationRedirect', 'localeViewPath']
 ], function () {
 
-    Route::middleware(['auth', 'verified', 'role:super-admin|school-admin|shop-owner'])->group(function () {
+    Route::middleware(['auth', 'verified', 'role:super-admin|school-admin'])->group(function () {
 
         Route::get('/dashboard', [DashboardControlle::class, 'index'])->name('dashboard');
 
@@ -100,14 +102,7 @@ Route::group([
             return $school->branches()->where('status', 'active')->get();
         });
 
-        // Shop/Product/Coupon/Order dashboard routes removed (Step 3, 2026-09-10).
-        // Backend controllers/models/migrations/database untouched; only the admin
-        // routes, views and nav were removed.
-
         Route::resource('dashboard/announcements', AnnouncementController::class);
-
-        // Admin Blog (posts/categories/comments) dashboard routes removed
-        // (Step 2, 2026-09-10). Blog models/migrations/database untouched.
 
 
         // Videos Routes
@@ -203,12 +198,32 @@ Route::group([
             Route::get('/', [UserProfileController::class, 'show'])->name('user_profile.show');
             Route::get('/edit', [UserProfileController::class, 'edit'])->name('user_profile.edit');
             Route::put('/update', [UserProfileController::class, 'update'])->name('user_profile.update');
-            Route::get('/certificate/{attempt:uuid}', [UserProfileController::class, 'downloadCertificate'])->name('user_profile.certificate');
         });
+
+        // "Login with Skoolyst" — step 1. Guests land here, the `auth`
+        // middleware stores this URL as the intended redirect and sends
+        // them to login; AuthenticatedSessionController::store() sends them
+        // straight back here afterwards (Laravel's built-in intended-URL
+        // mechanism — no custom code needed for that hop).
+        Route::get('/oauth/authorize', [OAuthController::class, 'authorize'])->name('oauth.authorize');
+
+        // Consumer apps send a logged-in user here when SSO found a local
+        // account with this email but it isn't verified yet (see
+        // OAuthController::verifyRequired()) — sends a verification email
+        // that returns the user to /oauth/authorize once clicked, instead
+        // of leaving them stuck on the consumer app's error page.
+        Route::get('/oauth/verify-required', [OAuthController::class, 'verifyRequired'])->name('oauth.verify-required');
     });
     // advertisement pages
     Route::get('/event_list/{id}', [AdvertisementPageController::class, 'index'])->name('advertisement_pages.index');
     Route::get('/page-view/{slug}/{page_uuid}', [AdvertisementPageController::class, 'show'])->name('advertisement_pages.show');
+
+    // Central ad engine (ads.skoolyst.com) — click redirect + TEMPORARY debug route.
+    Route::get('/ads/click/{placement}', [AdController::class, 'click'])->name('ads.click');
+    Route::get('/ads-debug/{placement}', [AdController::class, 'debug'])->name('ads.debug'); // TODO: remove after testing
+
+    // Central email API (ads.skoolyst.com) — TEMPORARY debug route.
+    Route::get('/email-debug', [EmailController::class, 'debug'])->name('email.debug'); // TODO: remove after testing
 
     Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])->name('website.school.reviews.store');
 
@@ -251,24 +266,17 @@ Route::group([
 
         // In routes/web.php
         Route::prefix('dashboard')->middleware(['auth', 'role:super-admin'])->group(function () {
-            // Admin MCQ dashboard routes and controllers (mcq-dashboard/stats,
-            // test-types, subjects, topics, mcqs, mock-tests) removed (Steps 2-3,
-            // 2026-09-10). Models, migrations and database untouched.
-
-            // Book Categories
-            Route::resource('book-categories', BookCategoryController::class);
-
-            // Books
-            Route::resource('books', BookController::class);
-
             // Study Materials
             Route::resource('study-materials', StudyMaterialController::class);
+
+            // "Login with Skoolyst" — Connected Apps management.
+            Route::resource('oauth-clients', OAuthClientController::class)->except(['show']);
+            Route::post('oauth-clients/{oauthClient}/regenerate-secret', [OAuthClientController::class, 'regenerateSecret'])
+                ->name('oauth-clients.regenerate-secret');
         });
 
         // School Admin Routes
             Route::prefix('school')->name('school.')->middleware(['auth', 'role:school-admin'])->group(function () {
-            // school.mcqs.index removed (Step 2, 2026-09-10) — was already dead code:
-            // pointed to a non-existent view and had no live nav link.
             Route::get('/study-materials', [SchoolStudyMaterialController::class, 'index'])->name('study-materials.index');
         });
     });
@@ -286,37 +294,6 @@ Route::group([
     // Route::post('announcements/{uuid}/comments', [AnnouncementController::class, 'storeComment'])
     //     ->name('announcements.comments.store');
 
-    // Blog module removed from the public website (2026-09-10). The Blog admin/
-    // dashboard system and the database are untouched; these URLs were publicly
-    // indexed, so they intentionally return 410 Gone instead of a generic
-    // redirect/404. Comment submission and reading-time tracking (POST, not
-    // indexed) are removed entirely.
-    Route::get('blog/', function () {
-        abort(410, 'The blog has been permanently removed.');
-    })->name('website.blog.index');
-    Route::get('blog/{slug}', function () {
-        abort(410, 'The blog has been permanently removed.');
-    })->name('website.blog.show');
-    Route::get('blog/category/{slug}', function () {
-        abort(410, 'The blog has been permanently removed.');
-    })->name('website.blog.category');
-    Route::get('blog/tag/{tag}', function () {
-        abort(410, 'The blog has been permanently removed.');
-    })->name('website.blog.tag');
-
-    // Shop/Store module removed from the public website (2026-09-10). The dashboard
-    // Shop system and the database are untouched; these URLs were publicly indexed,
-    // so they intentionally return 410 Gone instead of a generic redirect/404.
-    Route::get('shop/', function () {
-        abort(410, 'The shop section has been permanently removed.');
-    })->name('website.shop.index');
-    Route::get('shop/{uuid}', function () {
-        abort(410, 'The shop section has been permanently removed.');
-    })->name('website.shop.show');
-    Route::get('products/', function () {
-        abort(410, 'The shop section has been permanently removed.');
-    })->name('website.stationary.index');
-
     // Comments
     // Route::post('dashboard/videos/{video}/comments', [VideoCommentController::class, 'store'])->name('admin.videos.comments.store');
     // Route::post('dashboard/videos/comments/{comment}/like', [VideoCommentController::class, 'like'])->name('admin.videos.comments.like');
@@ -324,10 +301,6 @@ Route::group([
 
     // Reactions
     Route::post('dashboard/videos/{video}/reactions', [VideoReactionController::class, 'store'])->name('videos.reactions.store');
-
-    // Cart, Checkout and public Order routes removed along with the Shop module
-    // (2026-09-10). Not publicly indexed (session/transactional pages), so a plain
-    // 404 is sufficient — no redirect/410 handling needed.
 
     Route::view('privacy', 'website.privacy')->name('website.privacy');
     Route::view('terms', 'website.terms')->name('website.terms');
@@ -355,25 +328,17 @@ Route::group([
     Route::get('/testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
 
 
-    // Public MCQ/Quiz module removed (Step 1, 2026-09-10). The MCQ admin/
-    // dashboard system and the database are untouched. Content pages that were
-    // publicly browsable/indexed return 410 Gone; session/transactional
-    // endpoints (attempts, answer submission, results) are removed entirely
-    // (404) since they were never indexed.
-    Route::prefix('quiz')->name('website.mcqs.')->group(function () {
-        $gone = function () {
-            abort(410, 'The MCQ/quiz section has been permanently removed.');
-        };
-
-        Route::get('/', $gone)->name('index');
-        Route::get('/test/{test_type}', $gone)->name('test-type');
-        Route::get('/subject/{subject}', $gone)->name('subject');
-        Route::get('/subject/{subject}/topic/{topic}', $gone)->name('topic');
-        Route::get('/test/{test_type}/subject/{subject}', $gone)->name('subject-by-test-type');
-        Route::get('/practice/{mcq}', $gone)->name('practice');
-        Route::get('/mock-tests', $gone)->name('mock-tests');
-        Route::get('/mock-tests/{mock_test}', $gone)->name('mock-test-detail');
-    });
+    // [SK-CLEAN-010 | 2026-12-13] Blog, Shop aur MCQ/Quiz ab alag apps hain (blog./store./mcqs.skoolyst.com).
+    // Purane indexed URLs 410 Gone dete rahenge taake Google jaldi hata de. Pehle 15 alag closures + route names the
+    // (kisi view ne use nahi kiye); ab ek chhoti list hai. Naya module URL yahan add na karein, sirf purane hatane ke liye.
+    foreach ([
+        'blog', 'blog/{slug}', 'blog/category/{slug}', 'blog/tag/{tag}',
+        'shop', 'shop/{uuid}', 'products',
+        'quiz', 'quiz/test/{test_type}', 'quiz/subject/{subject}', 'quiz/subject/{subject}/topic/{topic}',
+        'quiz/test/{test_type}/subject/{subject}', 'quiz/practice/{mcq}', 'quiz/mock-tests', 'quiz/mock-tests/{mock_test}',
+    ] as $removedPath) {
+        Route::get($removedPath, fn () => abort(410, 'This section has been permanently removed.'));
+    }
 
     require __DIR__ . '/auth.php';
 });
