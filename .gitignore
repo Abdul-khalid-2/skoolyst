@@ -1,8 +1,10 @@
 *.log
 .DS_Store
+# [SK-SEC-001 | 2026-12-15] SQL dump aur har .env variant git se bahar; sirf .env.example tracked rahe
+*.sql
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
 /.fleet

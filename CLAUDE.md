@@ -26,6 +26,7 @@
 | SK-CLEAN-009 | app/Http/Middleware/SetNoindexRobotsForAuxiliaryUrls.php, bootstrap/app.php | Middleware ka naam MCQ se badal kar Auxiliary kiya | Kaam sirf video URLs ka hai, naam ghalat tha | php -l ok |
 | SK-CLEAN-010 | routes/web.php | Blog/Shop/Quiz ke 410 routes ek chhoti list mein, purane comments aur unused route names hataye | Purane indexed URLs 410 dete rahenge; route names kisi view mein use nahi | php -l ok; `curl.exe -I` verify nahi hua |
 | SK-TEST-002 | database/seeders/DemoSchoolsSeeder.php | 8 demo schools ka local-only seeder | Local par testing ke liye (sirf APP_ENV=local, duplicate nahi banta) | php -l ok; PC par seed verify nahi hua |
+| SK-SEC-001 | .gitignore | `*.sql` aur `.env.*` (sirf `!.env.example` chhor kar) ignore list mein daale; purani 3 .env lines in mein shamil | DB dump (users/sessions) public repo mein gaya tha; dobara na jaye. Sirf .gitignore se purani history/tracked file nahi hati: uske liye alag step (SK-SEC-002+) | `git check-ignore -v test.sql .env.production .env.example` se verify (neeche dekho)
 
 ## Open decisions (Khalid ke faisle)
 - public/website/blog, public/website/products, public/website/shop ki images (~12 MB) git mein tracked hain; dusri apps in URLs ko use karti hon to delete nahi karni. Verify nahi hua.
