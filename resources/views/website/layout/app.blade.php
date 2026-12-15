@@ -46,10 +46,11 @@
 
     {{-- hreflang alternates so the EN and UR versions of the same page are not
          treated as canonical duplicates of each other in Google Search Console. --}}
+    {{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
     @php
         try {
-            $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, [], true);
-            $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, [], true);
+            $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, []);
+            $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, []);
         } catch (\Throwable $e) {
             $hreflangEn = $hreflangUr = null;
         }

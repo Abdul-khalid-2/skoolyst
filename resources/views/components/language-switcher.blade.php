@@ -5,8 +5,9 @@
     <ul class="dropdown-menu">
         @foreach($locales as $localeCode => $properties)
             @if($localeCode !== $currentLocale)
+                {{-- [SK-SEO-003 | 2026-12-15] Switcher bina forced /en: English link bina prefix --}}
                 <li>
-                    <a class="dropdown-item" href="{{ LaravelLocalization::getLocalizedURL($localeCode, null, [], true) }}">
+                    <a class="dropdown-item" href="{{ LaravelLocalization::getLocalizedURL($localeCode, null, []) }}">
                         {{ $properties['native'] }}
                     </a>
                 </li>
