@@ -1,3 +1,4 @@
+{{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
 @php
     $location = $location ?? request('location');
     $search = $search ?? request('search');
@@ -244,8 +245,8 @@
     ];
 
     try {
-        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, [], true);
-        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, [], true);
+        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, []);
+        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, []);
     } catch (\Throwable $e) {
         $hreflangEn = $hreflangUr = null;
     }
