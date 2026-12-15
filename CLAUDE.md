@@ -25,6 +25,7 @@
 | SK-CLEAN-008 | routes/web.php, DashboardControlle.php, User.php, RolePermissionSeeder.php | `shop-owner` role ka zikr hata diya | Shop module alag app; purani DB role row abhi nahi chhedi | php -l ok; PC par `php artisan test` verify nahi hua |
 | SK-CLEAN-009 | app/Http/Middleware/SetNoindexRobotsForAuxiliaryUrls.php, bootstrap/app.php | Middleware ka naam MCQ se badal kar Auxiliary kiya | Kaam sirf video URLs ka hai, naam ghalat tha | php -l ok |
 | SK-CLEAN-010 | routes/web.php | Blog/Shop/Quiz ke 410 routes ek chhoti list mein, purane comments aur unused route names hataye | Purane indexed URLs 410 dete rahenge; route names kisi view mein use nahi | php -l ok; `curl.exe -I` verify nahi hua |
+| SK-CLEAN-011 | repo root: count, name, mcqs_count, estimated_time_minutes, response.html, reference_book, reference_page (0 byte); default.php, default.php.old.php (Hostinger default page, 2 copies); book_page_1.txt, book_page_2.txt, database_semema.txt, data-structure-file.html | 13 tracked faltu files hata di | 0-byte files shell redirect ki ghalti se bani thin; baqi purane notes/dumps (books/MCQ module jo ab alag app hai). Secrets check: sirf placeholders, asli secret nahi | grep: kisi code/route/config mein file ke taur par reference nahi (sirf column ke naam migrations mein); history mein wapas mil sakti hain
 | SK-TEST-002 | database/seeders/DemoSchoolsSeeder.php | 8 demo schools ka local-only seeder | Local par testing ke liye (sirf APP_ENV=local, duplicate nahi banta) | php -l ok; PC par seed verify nahi hua |
 
 ## Open decisions (Khalid ke faisle)
