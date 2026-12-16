@@ -1,5 +1,11 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-006 | 2026-12-16] page apna poora meta/canonical @push('meta') se deta hai: layout ka generic title/description/og/canonical double na ho --}}
+@php
+    $pageSetsOwnMeta = true;
+    $pageSetsOwnCanonical = true;
+@endphp
+
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/navigation.css') }}">
