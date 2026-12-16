@@ -1,4 +1,3 @@
-{{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
 @php
     $location = $location ?? request('location');
     $search = $search ?? request('search');
@@ -244,13 +243,6 @@
         ])),
     ];
 
-    try {
-        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, []);
-        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, []);
-    } catch (\Throwable $e) {
-        $hreflangEn = $hreflangUr = null;
-    }
-
     // Expose for page-header & seo-content partials
     View::share('seoH1', $h1);
     View::share('seoIntro', $intro);
@@ -266,9 +258,7 @@
 <meta name="geo.placename" content="Pakistan">
 <link rel="canonical" href="{{ $canonicalUrl }}">
 
-@if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
-@if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
-@if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
+{{-- [SK-SEO-006 | 2026-12-16] apna hreflang hata diya: layout/app.blade.php se aata hai (duplicate tha) --}}
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SKOOLYST Pakistan">

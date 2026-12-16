@@ -1,5 +1,11 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-006 | 2026-12-16] error page: apna title/robots hi chale, layout ka generic title/description/canonical band (noindex page par canonical bekar) --}}
+@php
+    $pageSetsOwnMeta = true;
+    $pageSetsOwnCanonical = true;
+@endphp
+
 @push('meta')
 <title>Page removed (410) | SKOOLYST</title>
 <meta name="description" content="This page has been permanently removed.">

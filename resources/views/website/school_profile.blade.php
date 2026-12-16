@@ -99,18 +99,7 @@
 <title>{{ $metaTitle }}</title>
 <meta name="description" content="{{ $metaDescription }}">
 <link rel="canonical" href="{{ url()->current() }}">
-{{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
-@php
-    try {
-        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, []);
-        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, []);
-    } catch (\Throwable $e) {
-        $hreflangEn = $hreflangUr = null;
-    }
-@endphp
-@if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
-@if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
-@if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
+{{-- [SK-SEO-006 | 2026-12-16] apna hreflang hata diya: ab layout/app.blade.php se hamesha aata hai (duplicate tha) --}}
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website">

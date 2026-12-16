@@ -101,7 +101,8 @@ class VideoWebsiteController extends Controller
                 'totalViews',
                 'noindex',
             ),
-            ['pageSetsOwnCanonical' => true]
+            // [SK-SEO-006 | 2026-12-16] videos/index apna title/description/og khud deta hai: layout ka generic meta band
+            ['pageSetsOwnMeta' => true, 'pageSetsOwnCanonical' => true]
         ));
     }
 

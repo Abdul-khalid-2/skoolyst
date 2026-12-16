@@ -27,4 +27,7 @@ return [
     'google' => 'Continue with Google',
     'no_account' => "Don't have an account?",
     'register_now' => 'Register now',
+
+    // [SK-SEO-006 | 2026-12-16] login page ka <title>
+    'meta_title' => 'Log in | SKOOLYST',
 ];
