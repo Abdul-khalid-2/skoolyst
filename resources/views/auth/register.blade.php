@@ -1,5 +1,15 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-006 | 2026-12-16] auth page: unique title aur noindex,follow; layout ka generic title/description/og band (canonical layout se) --}}
+@php
+    $pageSetsOwnMeta = true;
+@endphp
+
+@push('meta')
+<title>{{ __('meta.register_title') }}</title>
+<meta name="robots" content="noindex,follow">
+@endpush
+
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/navigation.css') }}">

@@ -1,4 +1,7 @@
 <x-guest-layout>
+    {{-- [SK-SEO-006 | 2026-12-16] unique title guest layout ke $title slot se --}}
+    <x-slot name="title">{{ __('meta.verify_email_title') }}</x-slot>
+
     <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
         @if ($oauthReturnPending ?? false)
             {{ __('We just emailed you a verification link. Click it to finish signing in to the app you came from — you don\'t need to do anything else here.') }}

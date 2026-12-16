@@ -27,4 +27,7 @@ return [
     'google' => 'گوگل کے ساتھ جاری رکھیں',
     'no_account' => 'اکاؤنٹ نہیں ہے؟',
     'register_now' => 'ابھی رجسٹر کریں',
+
+    // [SK-SEO-006 | 2026-12-16] login page ka <title>
+    'meta_title' => 'لاگ اِن | SKOOLYST',
 ];

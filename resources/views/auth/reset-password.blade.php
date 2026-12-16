@@ -4,7 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Password - SKOOLYST</title>
+    {{-- [SK-SEO-006 | 2026-12-16] unique title (forgot aur reset ka title ek jaisa tha) aur noindex,follow --}}
+    <title>{{ __('meta.reset_password_title') }}</title>
+    <meta name="robots" content="noindex,follow">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
