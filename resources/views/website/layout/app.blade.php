@@ -43,7 +43,9 @@
     @unless($pageSetsOwnCanonical ?? false)
     <!-- Default canonical; pages with a full @push("meta") block that includes their own should pass pageSetsOwnCanonical -->
     <link rel="canonical" href="{{ url()->current() }}">
+    @endunless
 
+    {{-- [SK-SEO-006 | 2026-12-16] hreflang ab canonical ke @unless se bahar: har localized page par hamesha yahin se (pehle compare/videos par gayab tha) --}}
     {{-- hreflang alternates so the EN and UR versions of the same page are not
          treated as canonical duplicates of each other in Google Search Console. --}}
     {{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
@@ -58,7 +60,6 @@
     @if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
     @if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
     @if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
-    @endunless
 
     <script type="application/ld+json">
         {!! json_encode([
