@@ -20,11 +20,7 @@ class AboutController extends Controller
         return view('website.about', $response['data']);
     }
 
-    public function insights()
-    {
-        $response = $this->aboutService->getInsightsPage();
-        return view('website.insights.index', $response['data']);
-    }
+    // [SK-CLEAN-016 | 2026-12-16] insights() hata diya: koi web route nahi tha.
 
     public function digitalTransformation()
     {

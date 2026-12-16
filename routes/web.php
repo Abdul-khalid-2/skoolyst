@@ -168,7 +168,7 @@ Route::group([
     Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 
     Route::get('/about', [AboutController::class, 'index'])->name('about');
-    // Route::get('/insights', [AboutController::class, 'about'])->name('about');
+    // [SK-CLEAN-016 | 2026-12-16] Web /insights page hata diya (route pehle se band tha); API /insights alag hai.
     Route::get('/insights/digital-transformation', [AboutController::class, 'digitalTransformation'])->name('insights.digital_transformation');
     Route::get('/insights/school-community', [AboutController::class, 'schoolCommunity'])->name('insights.school_community');
     Route::get('/insights/school-marketing', [AboutController::class, 'schoolMarketing'])->name('insights.school_marketing');
