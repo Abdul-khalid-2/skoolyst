@@ -1,0 +1,23 @@
+# SKOOLYST Pakistan
+
+> SKOOLYST Pakistan helps parents discover, compare, and connect with schools across Pakistan. The site is available in English (no URL prefix) and Urdu (URL prefix /ur/).
+
+## Main pages
+- [Home](https://skoolyst.com/): school search
+- [Browse all schools](https://skoolyst.com/all/schools): school directory listing
+- [Compare schools](https://skoolyst.com/compare): side-by-side school comparison
+- [How it works](https://skoolyst.com/how_it_works): how the platform is used
+- [About](https://skoolyst.com/about): about SKOOLYST
+- [Videos](https://skoolyst.com/videos): video section
+- [Testimonials](https://skoolyst.com/testimonials): user testimonials
+- [Contact](https://skoolyst.com/contact): contact form
+
+## Insights
+- [School marketing](https://skoolyst.com/insights/school-marketing)
+- [Digital transformation](https://skoolyst.com/insights/digital-transformation)
+- [School community](https://skoolyst.com/insights/school-community)
+
+## Notes
+- Individual school pages follow the pattern /school/profile/{slug}.
+- Urdu versions of the pages above use the /ur/ prefix, for example /ur/about.
+- Sitemap: https://skoolyst.com/sitemap.xml
