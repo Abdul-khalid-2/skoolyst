@@ -45,4 +45,5 @@
 ## Open decisions (Khalid ke faisle)
 - composer `phpoffice/phpspreadsheet` is app mein kahin use nahi hota (grep). PC par `composer remove phpoffice/phpspreadsheet` chalana hoga (lock file update ke liye).
 - about / how_it_works / insights / advertisement-board ke matn mein MCQs/blog/shop ka zikr hai (content, code nahi).
+- SQL dump ka purge plan (abhi sirf plan, kuch purge nahi hua): public git history mein dump (users/sessions, commit b87deac) ab bhi maujood hai. Tarteeb zaroori hai: (1) live admin/user passwords badalna, `superadmin@skoolyst.com` (purane seeder ka) samet; (2) live `sessions` table saaf karna; (3) phir `git filter-repo`; force push sirf Khalid ke saaf "ok" aur naye chhoti-expiry token ke baad. Is se pehle koi purge nahi.
 - SK-SEO-007 (agli branch): privacy, terms, insights/index, advertisements_list, welcome par apna meta nahi: layout ka homepage wala generic title/description/og aata hai, unique meta chahiye. profile/show aur profile/edit (login ke baad ke pages) par `noindex` chahiye. Abhi chhede nahi gaye.
