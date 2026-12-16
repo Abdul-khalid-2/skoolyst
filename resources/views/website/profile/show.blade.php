@@ -1,5 +1,15 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-007 | 2026-12-16] login ke baad ka page: unique title aur noindex,follow (canonical layout se) --}}
+@php
+    $pageSetsOwnMeta = true;
+@endphp
+
+@push('meta')
+<title>My Profile | SKOOLYST</title>
+<meta name="robots" content="noindex,follow">
+@endpush
+
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/navigation.css') }}">
