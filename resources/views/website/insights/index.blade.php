@@ -1,5 +1,27 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-007 | 2026-12-16] page apna unique meta/canonical @push('meta') se deta hai: layout ka homepage wala generic title/description/og double na ho --}}
+@php
+    $pageSetsOwnMeta = true;
+    $pageSetsOwnCanonical = true;
+@endphp
+
+@push('meta')
+<title>School Insights: Marketing, Technology &amp; Community | SKOOLYST</title>
+<meta name="description" content="Explore actionable school marketing, technology in education and community building strategies from SKOOLYST.">
+<link rel="canonical" href="{{ url()->current() }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SKOOLYST Pakistan">
+<meta property="og:title" content="School Insights: Marketing, Technology &amp; Community | SKOOLYST">
+<meta property="og:description" content="Explore actionable school marketing, technology in education and community building strategies from SKOOLYST.">
+<meta property="og:url" content="{{ url()->current() }}">
+<meta property="og:image" content="{{ asset('assets/assets/hero1.png') }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="School Insights: Marketing, Technology &amp; Community | SKOOLYST">
+<meta name="twitter:description" content="Explore actionable school marketing, technology in education and community building strategies from SKOOLYST.">
+<meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
+@endpush
+
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/navigation.css') }}">
