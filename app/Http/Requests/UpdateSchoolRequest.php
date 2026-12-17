@@ -12,7 +12,8 @@ class UpdateSchoolRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return auth()->check();
+        // [SK-SEC-005 | 2026-12-17] validation se pehle policy check
+        return $this->user()?->can('update', $this->resolveSchool()) ?? false;
     }
 
     public function rules(): array

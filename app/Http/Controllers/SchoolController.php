@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -94,6 +95,9 @@ class SchoolController extends Controller
 
     public function create()
     {
+        // [SK-SEC-005 | 2026-12-17] sirf super-admin
+        Gate::authorize('create', School::class);
+
         $features = Feature::orderBy('category')->orderBy('name')->get();
         $curriculums = Curriculum::orderBy('name')->get();
 
@@ -132,6 +136,9 @@ class SchoolController extends Controller
      */
     public function show($id)
     {
+        // [SK-SEC-005 | 2026-12-17] try se bahar, warna 403 catch mein gum ho jata
+        Gate::authorize('view', School::findOrFail($id));
+
         try {
             $school = School::with([
                 'profile',
@@ -145,7 +152,7 @@ class SchoolController extends Controller
 
             return view('dashboard.schooles.show', compact('school'));
         } catch (ModelNotFoundException $e) {
-            return redirect()->route('schools')->with('error', 'School not found.');
+            return redirect()->route('schools.index')->with('error', 'School not found.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Failed to load school details. Please try again.');
         }
@@ -153,6 +160,9 @@ class SchoolController extends Controller
 
     public function edit($id)
     {
+        // [SK-SEC-005 | 2026-12-17] try se bahar, warna 403 catch mein gum ho jata
+        Gate::authorize('update', School::findOrFail($id));
+
         try {
             $school = School::with([
                 'profile',
@@ -184,7 +194,7 @@ class SchoolController extends Controller
                 'schoolCurriculums'
             ));
         } catch (ModelNotFoundException $e) {
-            return redirect()->route('schools')->with('error', 'School not found.');
+            return redirect()->route('schools.index')->with('error', 'School not found.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Failed to load school for editing. Please try again.');
         }
@@ -209,14 +219,18 @@ class SchoolController extends Controller
 
     public function destroy($id)
     {
+        // [SK-SEC-005 | 2026-12-17] try se bahar, warna 403 catch mein gum ho jata
+        Gate::authorize('delete', School::findOrFail($id));
+
         try {
             $school = School::findOrFail($id);
             $school->delete();
 
-            return redirect()->route('schools')
+            // [SK-SEC-005 | 2026-12-17] 'schools' naam ka route nahi tha
+            return redirect()->route('schools.index')
                 ->with('success', 'School deleted successfully!');
         } catch (ModelNotFoundException $e) {
-            return redirect()->route('schools')
+            return redirect()->route('schools.index')
                 ->with('error', 'School not found.');
         } catch (\Exception $e) {
             return redirect()->back()
