@@ -562,22 +562,25 @@
 
                             <h5 class="mb-3">Additional Information</h5>
                             <div class="row">
+                                {{-- [SK-SEC-005 | 2026-12-17] status/visibility sirf super-admin; value enum se --}}
+                                @role('super-admin')
                                 <div class="col-md-4 mb-3">
                                     <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
                                     <select class="form-control @error('status') is-invalid @enderror" id="status" name="status">
-                                        <option value="active"   {{ old('status', $school->status) == 'active'   ? 'selected' : '' }}>Active</option>
-                                        <option value="inactive" {{ old('status', $school->status) == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                        <option value="active"   {{ old('status', $school->status?->value) == 'active'   ? 'selected' : '' }}>Active</option>
+                                        <option value="inactive" {{ old('status', $school->status?->value) == 'inactive' ? 'selected' : '' }}>Inactive</option>
                                     </select>
                                     @error('status')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-4 mb-3">
                                     <label for="visibility" class="form-label">Visibility <span class="text-danger">*</span></label>
                                     <select class="form-control @error('visibility') is-invalid @enderror" id="visibility" name="visibility">
-                                        <option value="public"  {{ old('visibility', $school->visibility) == 'public'  ? 'selected' : '' }}>Public</option>
-                                        <option value="private" {{ old('visibility', $school->visibility) == 'private' ? 'selected' : '' }}>Private</option>
+                                        <option value="public"  {{ old('visibility', $school->visibility?->value) == 'public'  ? 'selected' : '' }}>Public</option>
+                                        <option value="private" {{ old('visibility', $school->visibility?->value) == 'private' ? 'selected' : '' }}>Private</option>
                                     </select>
                                     @error('visibility')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </div>
+                                @endrole
                                 <div class="col-md-4 mb-3">
                                     <label for="publish_date" class="form-label">Publish Date</label>
                                     <input type="date" class="form-control" id="publish_date" name="publish_date"

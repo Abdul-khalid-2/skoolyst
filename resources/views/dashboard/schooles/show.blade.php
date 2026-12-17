@@ -539,6 +539,8 @@
                                 <x-button href="{{ route('schools.branches.create', $school) }}" variant="success">
                                     <i class="fas fa-plus me-2"></i> Add Branch
                                 </x-button>
+                                {{-- [SK-SEC-005 | 2026-12-17] delete button sirf super-admin ko --}}
+                                @can('delete', $school)
                                 <form action="{{ route('schools.destroy', $school->id) }}" method="POST" class="d-grid">
                                     @csrf
                                     @method('DELETE')
@@ -547,6 +549,7 @@
                                         <i class="fas fa-trash me-2"></i> Delete School
                                     </x-button>
                                 </form>
+                                @endcan
                             </div>
                         </div>
                     </x-card>
