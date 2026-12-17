@@ -6,6 +6,8 @@ use App\Models\Branch;
 use App\Models\School;
 use App\Models\Event;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class EventController extends Controller
 {
@@ -47,12 +49,15 @@ class EventController extends Controller
     {
         $validated = $request->validate([
             'school_id' => 'required|exists:schools,id',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $request->input('school_id'))],
             'event_name' => 'required|string|max:255',
             'event_description' => 'required|string',
             'event_date' => 'required|date',
             'event_location' => 'required|string|max:255',
         ]);
+
+        // [SK-SEC-007 | 2026-12-17] sirf apne school ke liye event
+        Gate::authorize('update', School::findOrFail($validated['school_id']));
 
         Event::create($validated);
 
@@ -63,10 +68,8 @@ class EventController extends Controller
 
     public function updateStatus(Request $request, Event $event)
     {
-        // Authorization check - ensure user can update this event
-        if (auth()->user()->hasRole('school-admin') && auth()->user()->school_id != $event->school_id) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
+        // [SK-SEC-007 | 2026-12-17] apne school ka event hi
+        Gate::authorize('update', $event);
 
         try {
             $validated = $request->validate([
@@ -95,6 +98,9 @@ class EventController extends Controller
 
     public function show(Event $event)
     {
+        // [SK-SEC-007 | 2026-12-17] apne school ka event hi
+        Gate::authorize('view', $event);
+
         // Load both school and branch relationships
         $event->load(['school', 'branch']);
         return view('dashboard.events.show', compact('event'));
@@ -115,6 +121,9 @@ class EventController extends Controller
      */
     public function edit(Event $event)
     {
+        // [SK-SEC-007 | 2026-12-17] apne school ka event hi
+        Gate::authorize('update', $event);
+
         if (auth()->user()->hasRole('super-admin')) {
             $schools = School::with('branches')->where('status', 'active')->get();
         } elseif (auth()->user()->hasRole('school-admin')) {
@@ -131,14 +140,20 @@ class EventController extends Controller
      */
     public function update(Request $request, Event $event)
     {
+        // [SK-SEC-007 | 2026-12-17] apne school ka event hi
+        Gate::authorize('update', $event);
+
         $validated = $request->validate([
             'school_id' => 'required|exists:schools,id',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $request->input('school_id'))],
             'event_name' => 'required|string|max:255',
             'event_description' => 'required|string',
             'event_date' => 'required|date',
             'event_location' => 'required|string|max:255',
         ]);
+
+        // [SK-SEC-007 | 2026-12-17] event ko doosre school mein bhi nahi bhej sakte
+        Gate::authorize('update', School::findOrFail($validated['school_id']));
 
         $event->update($validated);
 
@@ -151,6 +166,9 @@ class EventController extends Controller
      */
     public function destroy(Event $event)
     {
+        // [SK-SEC-007 | 2026-12-17] apne school ka event hi
+        Gate::authorize('delete', $event);
+
         $event->delete();
 
         return redirect()->route('events.index')

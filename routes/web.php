@@ -98,6 +98,9 @@ Route::group([
 
         // // API route for fetching branches (for event forms)
         Route::get('/api/schools/{school}/branches', function (School $school) {
+            // [SK-SEC-007 | 2026-12-17] doosre school ki branches nahi
+            \Illuminate\Support\Facades\Gate::authorize('view', $school);
+
             return $school->branches()->where('status', 'active')->get();
         });
 
