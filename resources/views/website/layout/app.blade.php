@@ -41,7 +41,7 @@
     @endunless
 
     @unless($pageSetsOwnCanonical ?? false)
-    <!-- Default canonical; pages with a full @push("meta") block that includes their own should pass pageSetsOwnCanonical -->
+    {{-- [SK-TEST-006 | 2026-12-17] Default canonical; jin pages ka apna canonical push(meta) mein hai wo pageSetsOwnCanonical pass karein. Pehle yahan HTML comment mein asli push directive tha jis ka endpush nahi tha. --}}
     <link rel="canonical" href="{{ url()->current() }}">
     @endunless
 
