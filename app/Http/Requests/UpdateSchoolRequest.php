@@ -16,6 +16,20 @@ class UpdateSchoolRequest extends FormRequest
         return $this->user()?->can('update', $this->resolveSchool()) ?? false;
     }
 
+    // [SK-SEC-005 | 2026-12-17] status/visibility sirf super-admin badle; baqi ke liye purani value
+    protected function prepareForValidation(): void
+    {
+        if ($this->user()?->hasRole('super-admin')) {
+            return;
+        }
+
+        $school = $this->resolveSchool();
+        $this->merge([
+            'status' => $school->status?->value,
+            'visibility' => $school->visibility?->value,
+        ]);
+    }
+
     public function rules(): array
     {
         $school = $this->resolveSchool();

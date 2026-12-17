@@ -71,3 +71,49 @@ test('super admin can manage any school', function () {
 
     expect(School::find($this->other->id))->toBeNull();
 });
+
+function schoolUpdatePayload(School $school): array
+{
+    $curriculum = App\Models\Curriculum::firstOrCreate(['code' => 'T'], ['name' => 'Test']);
+
+    return [
+        'name' => 'New Name',
+        'address' => 'Test Address',
+        'city' => 'Test City',
+        'admin-name' => 'Admin',
+        'admin-email' => $school->user->email,
+        'school_gender_type' => 'co-education',
+        'school_ownership_type' => 'private',
+        'fee_structure_type' => 'fixed',
+        'curriculum_ids' => [$curriculum->id],
+        'status' => 'active',
+        'visibility' => 'private',
+    ];
+}
+
+test('school admin cannot change status or visibility', function () {
+    $this->own->update(['status' => 'inactive', 'visibility' => 'public']);
+
+    $this->actingAs($this->schoolAdmin)
+        ->put(route('schools.update', $this->own->id), schoolUpdatePayload($this->own))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success');
+
+    $school = $this->own->fresh();
+    expect($school->name)->toBe('New Name')
+        ->and($school->status->value)->toBe('inactive')
+        ->and($school->visibility->value)->toBe('public');
+    $this->get(route('schools.edit', $school->id))->assertDontSee('name="status"', false);
+});
+
+test('super admin can change status and visibility', function () {
+    $this->own->update(['status' => 'inactive', 'visibility' => 'public']);
+
+    $this->actingAs($this->superAdmin)
+        ->put(route('schools.update', $this->own->id), schoolUpdatePayload($this->own))
+        ->assertSessionHas('success');
+
+    $school = $this->own->fresh();
+    expect($school->status->value)->toBe('active')
+        ->and($school->visibility->value)->toBe('private');
+});
