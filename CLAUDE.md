@@ -31,12 +31,12 @@
 | SK-CLEAN-014 | readseo.md, laravel-project-rules.md (repo root, hata diye) | 2 purani docs hataiin; `integrate_login_with_gmail.md` rakhi | readseo.md Sept 2026 ki purani SEO doc thi (/en aur mcq wali baatein badal chuki), laravel-project-rules.md generic Laravel 10/11 AI-rules thi jabke app Laravel 12 hai; asli record ab CLAUDE.md hai. Khalid ka faisla (2026-12-16) | grep: app/routes/config/resources/database/tests aur poore repo mein koi reference nahi; file git history mein rehti hai |
 | SK-CLEAN-015 | .env.example | Optional keys `ADS_CACHE_TTL=30`, `ADS_TIMEOUT=20`, `SKOOLYST_EMAIL_TIMEOUT=30` add kiye | In teeno ke `env()` config/ads.php aur config/skoolyst_email.php mein hain par .env.example mein nahi the; values config ke asli defaults hain | grep se config mein teeno `env()` dekhe; file ka diff dekha; PC par verify nahi hua |
 | SK-CLEAN-016 | resources/views/welcome.blade.php, resources/views/website/insights/index.blade.php (dono hata diye), app/Http/Controllers/Website/AboutController.php, routes/web.php | Do orphan views, web `AboutController::insights()` aur commented `/insights` route hataye; `AboutService::getInsightsPage()` rakha (API `/insights` use karti hai) | Dono views kahin render nahi hoti thin; SK-SEO-007 ka insights meta bekar tha. Khatra kam: wapas lana ho to `git revert` | grep: views aur web method ka koi reference nahi; php -l, route:list, view:cache verify nahi hua |
-| SK-TEST-001 | tests/TestCase.php | Test se pehle DB sqlite :memory: ka guard | Cached config ki wajah se test ne asli DB mita diya tha | php -l ok; PC par `php artisan test` verify nahi hua |
+| SK-TEST-001 | tests/TestCase.php | Test se pehle DB sqlite :memory: ka guard | Cached config ki wajah se test ne asli DB mita diya tha | php -l ok; PC `php artisan test`: 37 pass (2026-12-17) |
 | SK-TEST-002 | database/seeders/DemoSchoolsSeeder.php | 8 demo schools ka local-only seeder | Local par testing ke liye (sirf APP_ENV=local, duplicate nahi banta) | php -l ok; PC par seed verify nahi hua |
 | SK-TEST-003 | database/migrations/2026_06_09_100000_change_admission_fees_to_string_on_schools_table.php, 2026_05_13_100004_convert_branch_school_type_values_to_gender_slugs.php | Raw MySQL `ALTER TABLE ... MODIFY` (up) ki jagah Laravel `->change()` | sqlite :memory: par migration ruk jati thi, is liye tests fail the. Khalid ka faisla B (2026-12-16). Jahan ye migrations chal chuki hain wahan dobara nahi chalengi | sandbox (PHP 8.3.6, sqlite) `php artisan test`: migrations chal gayin |
 | SK-TEST-004 | database/migrations/2026_09_29_131004_drop_foreign_keys_before_module_removal.php | Sirf sqlite par `videos_shop_id_status_index` pehle hatao | sqlite index wala column nahi hata sakta. MySQL ka raasta waisa hi | sandbox `php artisan test` |
-| SK-TEST-005 | tests/TestCase.php, tests/Feature/Auth/AuthenticationTest.php, tests/Feature/Auth/RegistrationTest.php | `withoutVite()`; redirect `website.home`; register test mein spam token aur gmail.com | Tests Breeze ke default the, app ke asli behaviour se alag. Register test ko DNS (internet) chahiye | sandbox: 16 pass; register test DNS na hone se wahan verify nahi hua |
-| SK-TEST-006 | resources/views/website/layout/app.blade.php | Line 44 ka HTML comment (jis mein `@push("meta")` likha tha) Blade comment `{{-- --}}` bana diya | HTML comment ke andar bhi Blade directive compile hota hai, `@endpush` na hone se output buffer khula reh jata tha; login, register aur home ke 3 tests "risky" the | sandbox `php artisan test`: 19 pass, 0 risky; register test DNS na hone se wahan fail (PC par verify nahi hua) |
+| SK-TEST-005 | tests/TestCase.php, tests/Feature/Auth/AuthenticationTest.php, tests/Feature/Auth/RegistrationTest.php | `withoutVite()`; redirect `website.home`; register test mein spam token aur gmail.com | Tests Breeze ke default the, app ke asli behaviour se alag. Register test ko DNS (internet) chahiye | sandbox: 16 pass; PC par register test bhi pass (37 pass total) |
+| SK-TEST-006 | resources/views/website/layout/app.blade.php | Line 44 ka HTML comment (jis mein `@push("meta")` likha tha) Blade comment `{{-- --}}` bana diya | HTML comment ke andar bhi Blade directive compile hota hai, `@endpush` na hone se output buffer khula reh jata tha; login, register aur home ke 3 tests "risky" the | sandbox `php artisan test`: 19 pass, 0 risky; register test DNS na hone se wahan fail (PC par: 20 pass, 0 risky; ab 37 pass) |
 | SK-SEC-001 | .gitignore | `*.sql` aur `.env.*` (sirf `!.env.example` chhor kar) ignore list mein daale; purani 3 .env lines in mein shamil | DB dump (users/sessions) public repo mein gaya tha; dobara na jaye. Sirf .gitignore se purani history/tracked file nahi hati: uske liye alag step (SK-SEC-002+) | `git check-ignore -v test.sql .env.production .env.example` se verify (neeche dekho)
 | SK-SEC-002 | u523741012_skoolyst_real_backup.sql | `git rm --cached`: file git tracking se hata di (local file bachi rahegi) | DB dump (users/sessions) master par tracked tha. History mein (commit b87deac) abhi bhi hai: purge alag step, passwords badalne ke baad | `git ls-files \| grep sql` khaali; purge verify nahi hua
 | SK-SEC-003 | database/seeders/RolePermissionSeeder.php | Super admin ka hardcoded `bcrypt('12345678')` hata diya; password `SEED_SUPER_ADMIN_PASSWORD` (.env) se, warna `Str::random(24)` jo seeding par console par ek baar dikhta hai | Kamzor, public repo mein dikhta password: seed hone par koi bhi super-admin ban sakta tha. NOTE: jis DB par pehle ye seeder chala wahan purana password abhi bhi chalega: wo badalna zaroori | php -l ok; PC par seed verify nahi hua. Purane server/live user ka password manually badlo
@@ -59,9 +59,67 @@
 - SQL dump ka purge plan (abhi sirf plan, kuch purge nahi hua): public git history mein dump (users/sessions, commit b87deac) ab bhi maujood hai. Tarteeb zaroori hai: (1) live admin/user passwords badalna, `superadmin@skoolyst.com` (purane seeder ka) samet; (2) live `sessions` table saaf karna; (3) phir `git filter-repo`; force push sirf Khalid ke saaf "ok" aur naye chhoti-expiry token ke baad. Is se pehle koi purge nahi.
 - privacy/terms par personal email dikhta hai aur 'Last Updated' `now()` se banta hai (har din aaj ki tareekh): content ka faisla Khalid ka, abhi nahi chhede.
 
-## Pending requests (Khalid, 2026-12-17; maujooda security kaam ke baad)
-1. WhatsApp button ke clicks store karna (DB table lagegi: migration sirf Khalid ke kehne par, server par pehle `--pretend`).
-2. `publish_date` aur school-admin ke `active` karne ka masla: Khalid ka faisla abhi na chherna. (SK-SEC-005 mein status/visibility pehle hi sirf super-admin hain; `publish_date` school-admin ab bhi badal sakta hai.)
-3. School compare par 500 error: pehle wajah dhoondni hai (code/log se), phir theek karna.
-4. Compare mein max 4 schools.
-5. https://skoolyst.com/compare ka UI behtar karna (points 3 aur 4 ke saath).
+## Task checklist (2026-12-17)
+Nishan: `[x]` ho gaya | `[ ]` baqi | `[~]` adha | ~~kata hua~~ = reject / nahi karna | `(deferred)` = Khalid ne abhi rok diya.
+Agle IDs: SEC-008, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke kehne par maujooda points ke baad.
+
+### A. Ho chuka
+- [x] PR #13-#25 merge; PR #25 = SK-TEST-006 (layout `@push` fix)
+- [x] 3 risky tests ki wajah mili aur theek hue
+- [x] SK-SEC-001..004: `.gitignore`, SQL file tracking se hatai, seeder ka hardcoded password, `.env.example`
+- [x] SK-SEO-001..008 aur SK-CLEAN-001..016 (Change log dekhein)
+- [x] `feature/ad-engine-integration` ka jaiza mukammal (merge nahi karni, section B)
+- [x] SK-SEC-005 (PR #26): `SchoolPolicy`, SchoolController par ownership, status/visibility sirf super-admin
+- [x] SK-SEC-006 (PR #27): BranchController ke saare methods par `Gate::authorize`
+- [x] SK-SEC-007 (PR #28): `EventPolicy`, events par ownership, `/api/schools/{school}/branches` par check
+- [x] PC par `php artisan test`: 37 pass
+
+### B. Reject / nahi karna
+- ~~`feature/ad-engine-integration` ko master mein merge karna~~ (master ka ad system naya hai; merge se koi content nahi aata; branch GitHub par maujood rahe)
+- ~~Blogs, products/shops, MCQs ka code is app mein wapas lana~~ (ye alag apps hain)
+- ~~Server par `route:cache` / `config:cache` / `optimize`~~ (routes mein closures); local par bhi nahi
+- ~~Server par `migrate` bina Khalid ke kehne ke~~ (pehle `--pretend`)
+- ~~Server ke untracked folders (`public/website/school/`, `skoolyst-store/`) aur gitlinks chherna~~
+
+### C. Baqi kaam (is order mein)
+1. Security: ownership checks, method-by-method (har ek ke saath test)
+   - [ ] AnnouncementController (SK-SEC-008)
+   - [ ] ReviewController
+   - [ ] UserController (school_id badalne ka rasta bhi dekhna)
+   - [ ] VideoController aur VideoCategoryController (`Gate::authorize` ki lines abhi commented-out hain)
+   - [ ] SchoolImageGalleryController (routes `routes/web.php` mein commented-out hain, abhi reachable nahi)
+   - [ ] PageController
+   - [ ] ContactInquiryController
+   - [ ] `AdminSchoolService.php:321`: school ka user bina password ke `default123` se banta hai
+2. Security baqi
+   - [~] Public forms: sirf `/schools/register` par `throttle:5,10` + `RejectSpamBots`; reviews, contact-inquiry, comments, testimonials par nahi
+   - [ ] `{!! !!}` ki 48 jagahein review
+   - [ ] `/ads-debug/{placement}` aur `/email-debug` (`routes/web.php:219,222`, TODO remove)
+   - [~] Headers: `nosniff` aur `X-Frame-Options` maujood (`public/.htaccess`); CSP nahi
+3. [ ] Speed: pehle naapo, phir theek karo
+4. Cleanup
+   - [ ] `phpoffice/phpspreadsheet` (`composer.json:17`, kahin use nahi)
+   - [ ] `localeCookieRedirect` alias (`bootstrap/app.php:34`)
+   - [ ] Typo `DashboardControlle` (file, class, `routes/web.php`)
+   - [ ] `AdminTestimonialController.php` mein class ka naam `TestimonialController`
+   - [ ] `layouts/app.blade.php:60`: HTML comment ke andar `@stack` (code mein maujood)
+   - [ ] `dashboard/users/show.blade.php:320`: HTML comment ke andar `@if` (code mein maujood)
+5. CLAUDE.md rows
+   - [x] SEC-005/006/007 aur TEST-001/005/006 ka PC verify
+   - [ ] CLEAN-016: `view:cache` / `route:list` verify baqi
+6. [ ] Urdu localization: register, forgot/reset password, verify email, confirm password, `lang/ur/auth.php`, nav/footer (pehle sirf list)
+7. [ ] Search Console data (Khalid tab mein paste karenge jab kaha jaye)
+
+### D. Khalid ke karne ke / yaad dihani
+- [ ] Naya GitHub token banana; chat mein paste hua purana revoke karna
+- [ ] Live admin passwords badalna (superadmin samet), phir `sessions` saaf, phir history purge (commit `b87deac`) sirf Khalid ke "ok" se
+- [ ] JSON-LD `sameAs` aur `twitter:site` links confirm
+- [ ] privacy/terms: personal email aur `now()` wali "Last Updated"
+- [ ] Verify baqi: noindex (advertisements_list, profile show/edit, verify-email, confirm-password), POST forms browser mein, server par `robots.txt`/`llms.txt` aur sitemap scheduler
+
+### E. Naye points (maujooda points ke baad)
+8. [ ] WhatsApp button ke clicks store karna (DB table: migration sirf Khalid ke kehne par; server par pehle `--pretend`)
+9. [ ] School compare ka 500 error: pehle wajah dhoondna (code/log se), phir theek karna
+10. [ ] Compare mein max 4 schools
+11. [ ] https://skoolyst.com/compare ka UI behtar karna
+12. [ ] (deferred) `publish_date` aur school-admin ka `active` karna: Khalid ka faisla abhi na chherna
