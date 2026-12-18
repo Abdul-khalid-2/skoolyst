@@ -55,6 +55,7 @@
 | SK-SEC-008 | app/Http/Requests/UpdateSchoolRequest.php, app/Services/AdminSchoolService.php, dashboard/schooles/edit.blade.php, tests/Feature/SchoolWithoutUserTest.php | Jis school ka user nahi, uske liye `password` lazmi; `default123` fallback hata diya; edit blade mein `$user?->name` / `$user?->email` | Bina user wale school ka edit page 500 deta tha; bina password ke update `default123` wala school-admin bana deta tha | sandbox: SchoolWithoutUserTest 3/3 pass, purane code par 2 fail; PC `php artisan test`: 40 pass
 | SK-SEC-009 | app/Policies/AnnouncementPolicy.php, app/Http/Controllers/AnnouncementController.php, tests/Feature/AnnouncementAccessTest.php | `AnnouncementPolicy` (EventPolicy jaisi); show/edit/update/destroy par `Gate::authorize`; `except()` ki jagah `only()` (school_id, view_count, slug band); `branch_id` usi school ki; update mein folder `$announcement->school` se | school-admin uuid se doosre school ke announcements dekh/badal/delete kar sakta tha, update se school_id badal sakta tha, doosre school ki branch laga sakta tha; super-admin ka update 500 deta tha | sandbox: AnnouncementAccessTest 5/5 pass, purane controller par 4 fail; poora 44 pass + 1 fail (register, DNS); PC `php artisan test`: 45 pass
 | SK-SEC-010 | app/Policies/ReviewPolicy.php, app/Http/Controllers/ReviewController.php, tests/Feature/ReviewAccessTest.php | `ReviewPolicy`; show/edit/update/destroy par `Gate::authorize`, store/getBranches par SchoolPolicy; `scopeToOwnSchool()` index/stats/bulk ke liye; `branch_id` usi school ki; `admin_notes` validate; school-admin ko doosre school ki branches ke naam nahi; 4 redirects `admin.reviews.index` se `reviews.index` | Ownership checks har method mein alag tarah ke the (update mein `$request->school_id` par bharosa); store mein doosre school ki branch lag sakti thi; school_id null ho to index/stats sab reviews gin leti thi; `admin.reviews.index` route maujood hi nahi, is liye store/update/destroy/bulk ke baad 500 aata tha | sandbox: ReviewAccessTest 7/7 pass, purane controller par 5 fail; poora 46 pass + 1 fail (register, DNS); PC par chalana baqi |
+| SK-SEC-011 | app/Policies/UserPolicy.php, app/Http/Controllers/UserController.php, routes/web.php, tests/Feature/UserAccessTest.php | `UserPolicy` (super-admin sab; school-admin sirf apne school ke users, super-admin ko nahi chhoo sakta; school_id null wala school-admin kuch nahi); show/edit/update/destroy par `Gate::authorize` try/catch se pehle, index/create/store par viewAny/create; role ki server-side whitelist: school-admin sirf `school-admin` aur `school-user` de sakta hai (`UserPolicy::SCHOOL_ADMIN_ASSIGNABLE_ROLES`), role dropdown (index/create/edit) mein bhi super-admin nahi; super-admin `school_id` null ("No School") kar sakta hai aur edit dropdown mein user ka inactive school bhi rehta hai; `store` mein exception ka matn user ko nahi; fake `users/{user}/status` route aur `updateStatus` hata diye | school-admin `role=super-admin` bhej kar khud ya kisi ko super-admin bana sakta tha (sirf blade dropdown chhupata tha); doosre school ke user par 403 ki jagah redirect; null `school_id` wala school-admin super-admin users tak pahunch sakta tha; `updateStatus` kuch save kiye bina `success: true` deta tha | sandbox: UserAccessTest 16/16 pass, purane controller par 10 fail; poora suite 67 pass + 1 fail (register, DNS). Exception ka matn `store` se hatna test se confirm nahi, code se parha. PC `php artisan test` verify nahi hua |
 
 ## Open decisions (Khalid ke faisle)
 - composer `phpoffice/phpspreadsheet` is app mein kahin use nahi hota (grep). PC par `composer remove phpoffice/phpspreadsheet` chalana hoga (lock file update ke liye).
@@ -64,7 +65,7 @@
 
 ## Task checklist (2026-12-17)
 Nishan: `[x]` ho gaya | `[ ]` baqi | `[~]` adha | ~~kata hua~~ = reject / nahi karna | `(deferred)` = Khalid ne abhi rok diya.
-Agle IDs: SEC-011, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke kehne par maujooda points ke baad.
+Agle IDs: SEC-012, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke kehne par maujooda points ke baad.
 
 ### A. Ho chuka
 - [x] PR #13-#25 merge; PR #25 = SK-TEST-006 (layout `@push` fix)
@@ -91,7 +92,8 @@ Agle IDs: SEC-011, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke
    - [x] AnnouncementController (SK-SEC-009)
    - [x] ReviewController (SK-SEC-010)
      - [ ] `GET dashboard/reviews/get-branches` 404 deta hai (route `{review}` ke baad hai, sandbox probe se confirm); create.blade.php ka fetch URL relative hai. Khalid ka faisla baqi, chheda nahi
-   - [ ] UserController (school_id badalne ka rasta bhi dekhna)
+   - [x] UserController (SK-SEC-011): role whitelist, UserPolicy, school_id rasta, null school_id school-admin, fake status route
+     - [ ] (deferred) school-admin apne school ke doosre school-admin ko edit/delete kar sakta hai: Khalid ne abhi na chherne ko kaha (2026-12-18)
    - [ ] VideoController aur VideoCategoryController (`Gate::authorize` ki lines abhi commented-out hain)
    - [ ] SchoolImageGalleryController (routes `routes/web.php` mein commented-out hain, abhi reachable nahi)
    - [ ] PageController
