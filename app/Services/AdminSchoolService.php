@@ -315,10 +315,11 @@ class AdminSchoolService
                 }
                 $user->save();
             } else {
+                // [SK-SEC-008 | 2026-12-17] Fallback password hata diya; request mein password lazmi hai
                 $user = User::create([
                     'name' => $validated['admin-name'],
                     'email' => $validated['admin-email'],
-                    'password' => bcrypt($validated['password'] ?? 'default123'),
+                    'password' => bcrypt($validated['password']),
                     'school_id' => $school->id,
                 ]);
                 $user->assignRole('school-admin');

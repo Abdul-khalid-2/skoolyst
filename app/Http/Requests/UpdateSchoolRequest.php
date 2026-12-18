@@ -80,7 +80,8 @@ class UpdateSchoolRequest extends FormRequest
             'status' => 'required|in:active,inactive',
             'visibility' => 'required|in:public,private',
             'publish_date' => 'nullable|date_format:Y-m-d',
-            'password' => 'nullable|string|min:8|confirmed',
+            // [SK-SEC-008 | 2026-12-17] Jis school ka admin user nahi, naya user banane ke liye password lazmi (pehle default123 ban jata tha)
+            'password' => [$school->user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'banner_title' => 'nullable|string|max:255',
