@@ -11,7 +11,8 @@ class VideoCategoryController extends Controller
 {
     public function index()
     {
-        // Gate::authorize('viewAny', VideoCategory::class);
+        // [SK-SEC-012 | 2026-12-18] categories global hain: sirf super-admin
+        Gate::authorize('viewAny', VideoCategory::class);
 
         $categories = VideoCategory::withCount('videos')
             ->orderBy('sort_order')
@@ -22,7 +23,8 @@ class VideoCategoryController extends Controller
 
     public function store(Request $request)
     {
-        // Gate::authorize('create', VideoCategory::class);
+        // [SK-SEC-012 | 2026-12-18] sirf super-admin
+        Gate::authorize('create', VideoCategory::class);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:video_categories,name',
@@ -42,7 +44,8 @@ class VideoCategoryController extends Controller
 
     public function edit(VideoCategory $videoCategory)
     {
-        // Gate::authorize('update', $videoCategory);
+        // [SK-SEC-012 | 2026-12-18] sirf super-admin
+        Gate::authorize('update', $videoCategory);
 
         // Get all categories for parent selection (excluding current category)
         $categories = VideoCategory::where('id', '!=', $videoCategory->id)
@@ -54,7 +57,8 @@ class VideoCategoryController extends Controller
 
     public function update(Request $request, VideoCategory $videoCategory)
     {
-        // Gate::authorize('update', $videoCategory);
+        // [SK-SEC-012 | 2026-12-18] sirf super-admin
+        Gate::authorize('update', $videoCategory);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:video_categories,name,' . $videoCategory->id,
@@ -76,7 +80,8 @@ class VideoCategoryController extends Controller
 
     public function destroy(VideoCategory $videoCategory)
     {
-        // Gate::authorize('delete', $videoCategory);
+        // [SK-SEC-012 | 2026-12-18] sirf super-admin
+        Gate::authorize('delete', $videoCategory);
 
         if ($videoCategory->videos()->count() > 0) {
             return redirect()->route('video-categories.index')
@@ -122,6 +127,9 @@ class VideoCategoryController extends Controller
      */
     public function bulkAction(Request $request)
     {
+        // [SK-SEC-012 | 2026-12-18] pehle koi check nahi tha
+        Gate::authorize('manage', VideoCategory::class);
+
         $request->validate([
             'action' => 'required|in:activate,deactivate,delete',
             'ids' => 'required|array',
@@ -167,6 +175,9 @@ class VideoCategoryController extends Controller
      */
     public function updateSortOrder(Request $request)
     {
+        // [SK-SEC-012 | 2026-12-18] pehle koi check nahi tha
+        Gate::authorize('manage', VideoCategory::class);
+
         $request->validate([
             'categories' => 'required|array',
             'categories.*.id' => 'required|exists:video_categories,id',
