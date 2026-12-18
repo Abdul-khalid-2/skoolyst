@@ -67,7 +67,7 @@ Route::group([
         Route::post('curriculums/quick-store', [CurriculumController::class, 'quickStore'])->name('curriculums.quick-store');
         // User Management Routes
         Route::resource('users', UserController::class);
-        Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.update-status');
+        // [SK-SEC-011 | 2026-12-18] users/{user}/status route hata diya: kuch save nahi karta tha, bas jhoota success deta tha
 
         // Route::get('/school/create', [SchoolController::class, 'create'])->name('schools.create');
 

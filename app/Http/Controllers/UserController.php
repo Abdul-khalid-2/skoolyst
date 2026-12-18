@@ -5,10 +5,11 @@ namespace App\Http\Controllers;
 use App\Enums\ActiveStatus;
 use App\Models\School;
 use App\Models\User;
+use App\Policies\UserPolicy;
 use App\Services\ImageWebpService;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -23,13 +24,17 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
+        // [SK-SEC-011 | 2026-12-18] Gate::authorize try/catch se PEHLE (403 ke liye)
+        Gate::authorize('viewAny', User::class);
+
         try {
             $roles = collect();
             $schools = collect();
 
             if (auth()->user()->hasRole('super-admin')) {
                 $query = User::with(['school', 'roles']);
-                $roles = Role::orderBy('name')->get();
+                // [SK-SEC-011 | 2026-12-18] role list helper se
+                $roles = $this->assignableRoles();
                 $schools = School::where('status', ActiveStatus::Active)
                     ->select('id', 'name')
                     ->orderBy('name')
@@ -37,7 +42,8 @@ class UserController extends Controller
             } elseif (auth()->user()->hasRole('school-admin')) {
                 $schoolId = auth()->user()->school_id;
                 $query = User::with(['school', 'roles'])->where('school_id', $schoolId);
-                $roles = Role::orderBy('name')->get();
+                // [SK-SEC-011 | 2026-12-18] school-admin ko super-admin role filter mein nahi dikhta
+                $roles = $this->assignableRoles();
                 $schools = School::where('id', $schoolId)->select('id', 'name')->get();
             } else {
                 return redirect()->route('dashboard')
@@ -98,6 +104,9 @@ class UserController extends Controller
      */
     public function create()
     {
+        // [SK-SEC-011 | 2026-12-18] Gate::authorize try/catch se PEHLE (403 ke liye)
+        Gate::authorize('create', User::class);
+
         try {
             // Get schools for dropdown (only for super-admin)
             $schools = [];
@@ -114,7 +123,8 @@ class UserController extends Controller
                     ->get();
             }
 
-            $roles = \Spatie\Permission\Models\Role::orderBy('name')->get();
+            // [SK-SEC-011 | 2026-12-18] school-admin ko super-admin role nahi dikhta
+            $roles = $this->assignableRoles();
             return view('dashboard.users.create', compact('schools', 'roles'));
         } catch (\Exception $e) {
             Log::error('Error loading create user form: '.$e->getMessage());
@@ -129,6 +139,9 @@ class UserController extends Controller
      */
     public function store(Request $request, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-011 | 2026-12-18] Gate::authorize validate se PEHLE (403 ke liye)
+        Gate::authorize('create', User::class);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:100|unique:users,email',
@@ -143,7 +156,8 @@ class UserController extends Controller
                     }
                 },
             ],
-            'role' => 'required|string|exists:roles,name',
+            // [SK-SEC-011 | 2026-12-18] role ki server-side whitelist (school-admin super-admin role nahi de sakta)
+            'role' => $this->roleRule(),
             'phone' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
             'bio' => 'nullable|string|max:1000',
@@ -196,7 +210,8 @@ class UserController extends Controller
             Log::error('Error creating user: '.$e->getMessage());
 
             return redirect()->back()
-                ->with('error', 'Error creating user: '.$e->getMessage())
+                // [SK-SEC-011 | 2026-12-18] exception ka matn user ko nahi dikhana (log mein jata hai)
+                ->with('error', 'Error creating user. Please try again.')
                 ->withInput();
         }
     }
@@ -206,20 +221,16 @@ class UserController extends Controller
      */
     public function show($id)
     {
-        try {
-            $user = User::with(['school', 'roles', 'reviews'])
-                ->findOrFail($id);
-
-            // Check authorization
-            if (auth()->user()->hasRole('school-admin') && $user->school_id != auth()->user()->school_id) {
-                return redirect()->route('users.index')
-                    ->with('error', 'You are not authorized to view this user.');
-            }
-
-            return view('dashboard.users.show', compact('user'));
-        } catch (ModelNotFoundException $e) {
+        // [SK-SEC-011 | 2026-12-18] pehle user dhoondo, phir Gate::authorize try/catch se PEHLE (warna 403 ki jagah redirect aata hai)
+        $user = User::with(['school', 'roles', 'reviews'])->find($id);
+        if (! $user) {
             return redirect()->route('users.index')
                 ->with('error', 'User not found.');
+        }
+        Gate::authorize('view', $user);
+
+        try {
+            return view('dashboard.users.show', compact('user'));
         } catch (\Exception $e) {
             Log::error('Error loading user details: ' . $e->getMessage());
 
@@ -233,22 +244,21 @@ class UserController extends Controller
      */
     public function edit($id)
     {
+        // [SK-SEC-011 | 2026-12-18] pehle user dhoondo, phir Gate::authorize try/catch se PEHLE (warna 403 ki jagah redirect aata hai)
+        $user = User::with(['school', 'roles'])->find($id);
+        if (! $user) {
+            return redirect()->route('users.index')
+                ->with('error', 'User not found.');
+        }
+        Gate::authorize('update', $user);
+
         try {
-            $user = User::with(['school', 'roles'])
-                ->findOrFail($id);
-
-            // Check authorization
-            if (auth()->user()->hasRole('school-admin')) {
-                if ($user->school_id != auth()->user()->school_id) {
-                    return redirect()->route('users.index')
-                        ->with('error', 'You are not authorized to edit this user.');
-                }
-            }
-
             // Get schools for dropdown (only for super-admin)
             $schools = [];
             if (auth()->user()->hasRole('super-admin')) {
+                // [SK-SEC-011 | 2026-12-18] user ka maujooda school (chahe inactive ho) dropdown mein rahe, warna save par school_id null ho jata
                 $schools = School::where('status', 'active')
+                    ->orWhere('id', $user->school_id)
                     ->select('id', 'name')
                     ->orderBy('name')
                     ->get();
@@ -256,11 +266,9 @@ class UserController extends Controller
 
             $userRole = $user->roles->first()?->name ?? '';
 
-            $roles = \Spatie\Permission\Models\Role::orderBy('name')->get();
+            // [SK-SEC-011 | 2026-12-18] school-admin ko super-admin role nahi dikhta
+            $roles = $this->assignableRoles();
             return view('dashboard.users.edit', compact('user', 'schools', 'userRole', 'roles'));
-        } catch (ModelNotFoundException $e) {
-            return redirect()->route('users.index')
-                ->with('error', 'User not found.');
         } catch (\Exception $e) {
             Log::error('Error loading edit user form: '.$e->getMessage());
 
@@ -274,17 +282,15 @@ class UserController extends Controller
      */
     public function update(Request $request, $id, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-011 | 2026-12-18] pehle user dhoondo, phir Gate::authorize try/catch se PEHLE (warna 403 ki jagah redirect aata hai)
+        $user = User::find($id);
+        if (! $user) {
+            return redirect()->route('users.index')
+                ->with('error', 'User not found.');
+        }
+        Gate::authorize('update', $user);
+
         try {
-            $user = User::findOrFail($id);
-
-            // Check authorization
-            if (auth()->user()->hasRole('school-admin')) {
-                if ($user->school_id != auth()->user()->school_id) {
-                    return redirect()->route('users.index')
-                        ->with('error', 'You are not authorized to update this user.');
-                }
-            }
-
             // Dynamic validation rules
             $emailRule = ['required', 'email', 'max:100'];
             if ($request->input('email') !== $user->email) {
@@ -309,7 +315,8 @@ class UserController extends Controller
                         }
                     },
                 ],
-                'role' => 'required|string|exists:roles,name',
+                // [SK-SEC-011 | 2026-12-18] role ki server-side whitelist (school-admin super-admin role nahi de sakta)
+                'role' => $this->roleRule(),
                 'phone' => 'nullable|string|max:20',
                 'address' => 'nullable|string|max:500',
                 'bio' => 'nullable|string|max:1000',
@@ -333,7 +340,8 @@ class UserController extends Controller
             $user->bio = $validated['bio'] ?? null;
 
             // Update school_id only for super-admin
-            if (auth()->user()->hasRole('super-admin') && isset($validated['school_id'])) {
+            // [SK-SEC-011 | 2026-12-18] school_id key aaye to null ("No School") bhi save ho; edit form mein user ka school hamesha dropdown mein hota hai
+            if (auth()->user()->hasRole('super-admin') && array_key_exists('school_id', $validated)) {
                 $user->school_id = $validated['school_id'];
             }
 
@@ -366,9 +374,6 @@ class UserController extends Controller
 
             return redirect()->route('users.show', $user->id)
                 ->with('success', 'User updated successfully!');
-        } catch (ModelNotFoundException $e) {
-            return redirect()->route('users.index')
-                ->with('error', 'User not found.');
         } catch (\Illuminate\Validation\ValidationException $e) {
             return redirect()->back()
                 ->withErrors($e->validator)
@@ -388,17 +393,15 @@ class UserController extends Controller
      */
     public function destroy($id)
     {
+        // [SK-SEC-011 | 2026-12-18] pehle user dhoondo, phir Gate::authorize try/catch se PEHLE (warna 403 ki jagah redirect aata hai)
+        $user = User::find($id);
+        if (! $user) {
+            return redirect()->route('users.index')
+                ->with('error', 'User not found.');
+        }
+        Gate::authorize('delete', $user);
+
         try {
-            $user = User::findOrFail($id);
-
-            // Check authorization
-            if (auth()->user()->hasRole('school-admin')) {
-                if ($user->school_id != auth()->user()->school_id) {
-                    return redirect()->route('users.index')
-                        ->with('error', 'You are not authorized to delete this user.');
-                }
-            }
-
             // Prevent users from deleting themselves
             if (auth()->id() === $user->id) {
                 return redirect()->route('users.index')
@@ -419,9 +422,6 @@ class UserController extends Controller
 
             return redirect()->route('users.index')
                 ->with('success', 'User deleted successfully!');
-        } catch (ModelNotFoundException $e) {
-            return redirect()->route('users.index')
-                ->with('error', 'User not found.');
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error deleting user: '.$e->getMessage());
@@ -431,34 +431,25 @@ class UserController extends Controller
         }
     }
 
-    /**
-     * Update user status (activate/deactivate).
-     */
-    public function updateStatus(Request $request, $id)
+    // [SK-SEC-011 | 2026-12-18] school-admin ko super-admin role dikhana/dena band; super-admin ko sab roles
+    private function assignableRoles()
     {
-        try {
-            $user = User::findOrFail($id);
+        $query = Role::orderBy('name');
 
-            // Check authorization
-            if (auth()->user()->hasRole('school-admin')) {
-                if ($user->school_id != auth()->user()->school_id) {
-                    return response()->json(['error' => 'Unauthorized'], 403);
-                }
-            }
-
-            $validated = $request->validate([
-                'status' => 'required|in:active,inactive',
-            ]);
-
-            // You'll need to add a 'status' column to users table if you want this feature
-            // $user->status = $validated['status'];
-            // $user->save();
-
-            return response()->json(['success' => true, 'message' => 'User status updated successfully']);
-        } catch (\Exception $e) {
-            Log::error('Error updating user status: '.$e->getMessage());
-
-            return response()->json(['error' => 'Failed to update status'], 500);
+        if (! auth()->user()->hasRole('super-admin')) {
+            $query->whereIn('name', UserPolicy::SCHOOL_ADMIN_ASSIGNABLE_ROLES);
         }
+
+        return $query->get();
+    }
+
+    // [SK-SEC-011 | 2026-12-18] role ka validation rule: school-admin sirf UserPolicy ki whitelist wale roles de sakta hai
+    private function roleRule(): array
+    {
+        if (auth()->user()->hasRole('super-admin')) {
+            return ['required', 'string', 'exists:roles,name'];
+        }
+
+        return ['required', 'string', 'exists:roles,name', Rule::in(UserPolicy::SCHOOL_ADMIN_ASSIGNABLE_ROLES)];
     }
 }
