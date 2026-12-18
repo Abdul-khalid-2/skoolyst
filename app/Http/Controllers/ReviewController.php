@@ -9,6 +9,7 @@ use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 class ReviewController extends Controller
@@ -26,10 +27,8 @@ class ReviewController extends Controller
         $query = Review::with(['school', 'branch', 'user'])
             ->latest();
 
-        // Apply filters for school-admin (only their school)
-        if (auth()->user()->hasRole('school-admin') && auth()->user()->school_id) {
-            $query->where('school_id', auth()->user()->school_id);
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki reviews dekhe (school_id null ho tab bhi)
+        $this->scopeToOwnSchool($query);
 
         // Search functionality
         if ($request->filled('search')) {
@@ -84,8 +83,10 @@ class ReviewController extends Controller
 
         // Get branches for the selected school
         $branches = collect();
-        if ($request->filled('school_id')) {
-            $branches = Branch::where('school_id', $request->school_id)
+        // [SK-SEC-010 | 2026-12-17] School-admin doosre school ki branches ke naam nahi dekh sakta
+        $branchSchoolId = auth()->user()->hasRole('super-admin') ? $request->school_id : auth()->user()->school_id;
+        if ($branchSchoolId) {
+            $branches = Branch::where('school_id', $branchSchoolId)
                 ->orderBy('name')
                 ->get();
         }
@@ -93,31 +94,13 @@ class ReviewController extends Controller
         $reviews = $query->paginate(20);
 
         // Get review statistics
+        // [SK-SEC-010 | 2026-12-17] Stats bhi usi scope se (pehle 4 baar dohraya hua tha)
+        $statsBase = fn () => $this->scopeToOwnSchool(Review::query());
         $reviewStats = [
-            'total' => Review::when(
-                auth()->user()->hasRole('school-admin') && auth()->user()->school_id,
-                function ($q) {
-                    $q->where('school_id', auth()->user()->school_id);
-                }
-            )->count(),
-            'average_rating' => number_format(Review::when(
-                auth()->user()->hasRole('school-admin') && auth()->user()->school_id,
-                function ($q) {
-                    $q->where('school_id', auth()->user()->school_id);
-                }
-            )->avg('rating'), 1),
-            'five_star' => Review::when(
-                auth()->user()->hasRole('school-admin') && auth()->user()->school_id,
-                function ($q) {
-                    $q->where('school_id', auth()->user()->school_id);
-                }
-            )->where('rating', 5)->count(),
-            'pending' => Review::when(
-                auth()->user()->hasRole('school-admin') && auth()->user()->school_id,
-                function ($q) {
-                    $q->where('school_id', auth()->user()->school_id);
-                }
-            )->where('status', ModerationStatus::Pending)->count(),
+            'total' => $statsBase()->count(),
+            'average_rating' => number_format($statsBase()->avg('rating'), 1),
+            'five_star' => $statsBase()->where('rating', 5)->count(),
+            'pending' => $statsBase()->where('status', ModerationStatus::Pending)->count(),
         ];
 
         return view('dashboard.review.index', compact('reviews', 'schools', 'branches', 'reviewStats'));
@@ -153,19 +136,17 @@ class ReviewController extends Controller
 
         $request->validate([
             'school_id' => 'required|exists:schools,id',
-            'branch_id' => 'nullable|exists:branches,id',
+            // [SK-SEC-010 | 2026-12-17] Branch usi school ki ho jis ki review hai
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $request->school_id)],
             'review' => 'required|string|min:10|max:1000',
             'rating' => 'required|integer|between:1,5',
             'reviewer_name' => 'required|string|max:255',
             'reviewer_email' => 'nullable|email|max:255',
+            'admin_notes' => 'nullable|string|max:1000',
         ]);
 
-        // Check permission for school-admin
-        if (auth()->user()->hasRole('school-admin')) {
-            if ($request->school_id != auth()->user()->school_id) {
-                abort(403, 'Unauthorized action.');
-            }
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ke liye review bana sakta hai (SchoolPolicy)
+        Gate::authorize('update', School::findOrFail($request->school_id));
 
         $reviewData = [
             'school_id' => $request->school_id,
@@ -189,7 +170,7 @@ class ReviewController extends Controller
 
         Review::create($reviewData);
 
-        return redirect()->route('admin.reviews.index')
+        return redirect()->route('reviews.index')
             ->with('success', 'Review created successfully.');
     }
 
@@ -198,10 +179,8 @@ class ReviewController extends Controller
      */
     public function show(Review $review)
     {
-        // Check permissions
-        if (auth()->user()->hasRole('school-admin') && $review->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki review hi dekh sakta hai (ReviewPolicy)
+        Gate::authorize('view', $review);
 
         $review->load(['school', 'branch', 'user']);
 
@@ -213,10 +192,8 @@ class ReviewController extends Controller
      */
     public function edit(Review $review)
     {
-        // Check permissions
-        if (auth()->user()->hasRole('school-admin') && $review->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki review hi badal sakta hai (ReviewPolicy)
+        Gate::authorize('update', $review);
 
         // Get schools based on user role
         if (auth()->user()->hasRole('super-admin')) {
@@ -238,10 +215,8 @@ class ReviewController extends Controller
      */
     public function update(Request $request, Review $review)
     {
-        // Check permissions
-        if (auth()->user()->hasRole('school-admin') && $review->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki review hi badal sakta hai (ReviewPolicy)
+        Gate::authorize('update', $review);
 
         $request->validate([
             'review' => 'required|string|min:10|max:1000',
@@ -251,11 +226,6 @@ class ReviewController extends Controller
             'admin_notes' => 'nullable|string|max:1000',
         ]);
 
-        // For school-admin, only allow updating reviews for their school
-        if (auth()->user()->hasRole('school-admin') && $request->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
-
         $review->update([
             'review' => $request->review,
             'rating' => $request->rating,
@@ -264,7 +234,7 @@ class ReviewController extends Controller
             'admin_notes' => $request->admin_notes,
         ]);
 
-        return redirect()->route('admin.reviews.index')
+        return redirect()->route('reviews.index')
             ->with('success', 'Review updated successfully.');
     }
 
@@ -273,14 +243,12 @@ class ReviewController extends Controller
      */
     public function destroy(Review $review)
     {
-        // Check permissions
-        if (auth()->user()->hasRole('school-admin') && $review->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki review hi delete kar sakta hai (ReviewPolicy)
+        Gate::authorize('delete', $review);
 
         $review->delete();
 
-        return redirect()->route('admin.reviews.index')
+        return redirect()->route('reviews.index')
             ->with('success', 'Review deleted successfully.');
     }
 
@@ -289,8 +257,8 @@ class ReviewController extends Controller
      */
     public function updateStatus(Request $request, Review $review): \Illuminate\Http\JsonResponse
     {
-        // Check permissions
-        if (auth()->user()->hasRole('school-admin') && $review->school_id != auth()->user()->school_id) {
+        // [SK-SEC-010 | 2026-12-17] JSON jawab 403 ke saath; ReviewPolicy se
+        if (Gate::denies('update', $review)) {
             return response()->json(['success' => false, 'message' => 'Unauthorized action.'], 403);
         }
 
@@ -336,10 +304,8 @@ class ReviewController extends Controller
             'school_id' => 'required|exists:schools,id'
         ]);
 
-        // Check permissions for school-admin
-        if (auth()->user()->hasRole('school-admin') && $request->school_id != auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki branches (SchoolPolicy)
+        Gate::authorize('view', School::findOrFail($request->school_id));
 
         $branches = Branch::where('school_id', $request->school_id)
             ->orderBy('name')
@@ -361,10 +327,8 @@ class ReviewController extends Controller
 
         $reviews = Review::whereIn('id', $request->reviews);
 
-        // Check permissions for school-admin
-        if (auth()->user()->hasRole('school-admin')) {
-            $reviews->where('school_id', auth()->user()->school_id);
-        }
+        // [SK-SEC-010 | 2026-12-17] School-admin sirf apne school ki reviews par (school_id null ho to kisi par nahi)
+        $this->scopeToOwnSchool($reviews);
 
         switch ($request->action) {
             case 'approve':
@@ -381,8 +345,22 @@ class ReviewController extends Controller
                 break;
         }
 
-        return redirect()->route('admin.reviews.index')
+        return redirect()->route('reviews.index')
             ->with('success', $message);
+    }
+
+    // [SK-SEC-010 | 2026-12-17] School-admin ke liye sirf apne school ki reviews; school_id null ho to kuch nahi (pehle sab dikhti thin)
+    private function scopeToOwnSchool($query)
+    {
+        $user = auth()->user();
+
+        if ($user->hasRole('school-admin') && ! $user->hasRole('super-admin')) {
+            return $user->school_id === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('school_id', $user->school_id);
+        }
+
+        return $query;
     }
 
     /**
