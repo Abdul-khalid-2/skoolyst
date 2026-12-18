@@ -52,6 +52,7 @@
 | SK-SEC-005 | app/Policies/SchoolPolicy.php, SchoolController.php, StoreSchoolRequest.php, UpdateSchoolRequest.php, dashboard/schooles/show.blade.php, tests/Feature/SchoolPolicyTest.php | School policy: school-admin sirf apna school view/update; create/delete sirf super-admin; ghalat `route('schools')` ko `schools.index`; status/visibility sirf super-admin (UpdateSchoolRequest, schooles/edit.blade.php, enum compare theek) | IDOR: koi bhi school-admin kisi bhi school ko dekh/badal/delete kar sakta tha | sandbox `php artisan test`: 25 pass, 1 fail (register, DNS); PC `php artisan test`: 26 pass |
 | SK-SEC-006 | app/Http/Controllers/BranchController.php, tests/Feature/BranchAccessTest.php | Branch ke saare 13 methods mein `Gate::authorize` (view/update, SchoolPolicy se, try/catch se pehle); `destroy` mein "sirf ek branch" check images mitane se pehle; images `website` disk se delete | School-admin doosre school ki branches/images dekh-badal-mita sakta tha; delete mana ho tab bhi image records ud jate the; files ghalat disk dekhne se server par reh jati thin | sandbox `php artisan test`: 31 pass, 1 fail (register, DNS); BranchAccessTest 6/6 pass, purane controller par 4 fail; PC `php artisan test`: 32 pass
 | SK-SEC-007 | app/Policies/EventPolicy.php, EventController.php, routes/web.php, tests/Feature/EventAccessTest.php | Events par ownership check, branch usi school ki ho, `/api/schools/{school}/branches` par check | school-admin doosre school ke events dekh/badal/delete kar sakta tha | sandbox `php artisan test`: 36 pass, 1 fail (register, DNS); PC `php artisan test`: 37 pass |
+| SK-SEC-008 | app/Http/Requests/UpdateSchoolRequest.php, app/Services/AdminSchoolService.php, dashboard/schooles/edit.blade.php, tests/Feature/SchoolWithoutUserTest.php | Jis school ka user nahi, uske liye `password` lazmi; `default123` fallback hata diya; edit blade mein `$user?->name` / `$user?->email` | Bina user wale school ka edit page 500 deta tha; bina password ke update `default123` wala school-admin bana deta tha | sandbox: SchoolWithoutUserTest 3/3 pass, purane code par 2 fail; PC par chalana baqi
 
 ## Open decisions (Khalid ke faisle)
 - composer `phpoffice/phpspreadsheet` is app mein kahin use nahi hota (grep). PC par `composer remove phpoffice/phpspreadsheet` chalana hoga (lock file update ke liye).
@@ -61,7 +62,7 @@
 
 ## Task checklist (2026-12-17)
 Nishan: `[x]` ho gaya | `[ ]` baqi | `[~]` adha | ~~kata hua~~ = reject / nahi karna | `(deferred)` = Khalid ne abhi rok diya.
-Agle IDs: SEC-008, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke kehne par maujooda points ke baad.
+Agle IDs: SEC-009, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke kehne par maujooda points ke baad.
 
 ### A. Ho chuka
 - [x] PR #13-#25 merge; PR #25 = SK-TEST-006 (layout `@push` fix)
@@ -83,14 +84,14 @@ Agle IDs: SEC-008, TEST-007, CLEAN-017, SEO-009. Naye points (E: 8-12) Khalid ke
 
 ### C. Baqi kaam (is order mein)
 1. Security: ownership checks, method-by-method (har ek ke saath test)
-   - [ ] AnnouncementController (SK-SEC-008)
+   - [ ] AnnouncementController (SK-SEC-009)
    - [ ] ReviewController
    - [ ] UserController (school_id badalne ka rasta bhi dekhna)
    - [ ] VideoController aur VideoCategoryController (`Gate::authorize` ki lines abhi commented-out hain)
    - [ ] SchoolImageGalleryController (routes `routes/web.php` mein commented-out hain, abhi reachable nahi)
    - [ ] PageController
    - [ ] ContactInquiryController
-   - [ ] `AdminSchoolService.php:321`: school ka user bina password ke `default123` se banta hai
+   - [x] `AdminSchoolService.php:321`: school ka user bina password ke `default123` se banta hai (SK-SEC-008, sath mein edit page 500)
 2. Security baqi
    - [~] Public forms: sirf `/schools/register` par `throttle:5,10` + `RejectSpamBots`; reviews, contact-inquiry, comments, testimonials par nahi
    - [ ] `{!! !!}` ki 48 jagahein review

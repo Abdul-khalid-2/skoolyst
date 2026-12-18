@@ -162,15 +162,16 @@
                             <h5 class="mb-3">Admin Information</h5>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
+                                    {{-- [SK-SEC-008 | 2026-12-17] Jis school ka user nahi, uska $user null hota hai; ?-> se 500 nahi aata --}}
                                     <label for="admin-name" class="form-label">Admin Name <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control @error('admin-name') is-invalid @enderror"
-                                        id="admin-name" name="admin-name" value="{{ old('admin-name', $user->name) }}">
+                                        id="admin-name" name="admin-name" value="{{ old('admin-name', $user?->name) }}">
                                     @error('admin-name')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="admin-email" class="form-label">Admin Email <span class="text-danger">*</span></label>
                                     <input type="email" class="form-control @error('admin-email') is-invalid @enderror"
-                                        id="admin-email" name="admin-email" value="{{ old('admin-email', $user->email) }}">
+                                        id="admin-email" name="admin-email" value="{{ old('admin-email', $user?->email) }}">
                                     @error('admin-email')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 </div>
                             </div>
