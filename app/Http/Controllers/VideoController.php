@@ -13,6 +13,9 @@ class VideoController extends Controller
 {
     public function index(Request $request)
     {
+        // [SK-SEC-012 | 2026-12-18] school_id null wala school-admin ab 403 (pehle null school wali videos dekh sakta tha)
+        Gate::authorize('viewAny', Video::class);
+
         $query = Video::with(['category', 'user', 'school'])
             ->published()
             ->approved();
@@ -107,10 +110,8 @@ class VideoController extends Controller
             ->approved()
             ->firstOrFail();
 
-        // Check if user has permission to view this video
-        if (!$this->canViewVideo($user, $video)) {
-            abort(403, 'You do not have permission to view this video.');
-        }
+        // [SK-SEC-012 | 2026-12-18] Policy: school-admin sirf apne school ki video dekh sakta hai
+        Gate::authorize('view', $video);
 
         // Increment views
         // $video->increment('views');
@@ -140,7 +141,8 @@ class VideoController extends Controller
 
     public function create()
     {
-        // Gate::authorize('create', Video::class);
+        // [SK-SEC-012 | 2026-12-18] null school wala school-admin 403
+        Gate::authorize('create', Video::class);
 
         $user = auth()->user();
         $categories = VideoCategory::where('status', 'active')->get();
@@ -161,8 +163,8 @@ class VideoController extends Controller
 
     public function store(Request $request)
     {
-        // Gate::authorize('create', Video::class);
-
+        // [SK-SEC-012 | 2026-12-18] null school wala school-admin 403
+        Gate::authorize('create', Video::class);
 
         $user = auth()->user();
 
@@ -171,6 +173,8 @@ class VideoController extends Controller
             'description' => 'nullable|string',
             'embed_video_link' => ['required', 'regex:/^<iframe.*<\/iframe>$/s'],
             'category_id' => 'nullable|exists:video_categories,id',
+            // [SK-SEC-012 | 2026-12-18] super-admin ke liye school_id (pehle validate hi nahi hota tha); school-admin ka neeche apne school par override
+            'school_id' => 'nullable|exists:schools,id',
             'is_featured' => 'boolean',
             'status' => 'in:draft,published,private',
             'meta_title' => 'nullable|string|max:255',
@@ -182,6 +186,11 @@ class VideoController extends Controller
         if ($user->hasRole('school-admin')) {
             // School admin can only upload to their school
             $validated['school_id'] = $user->school_id;
+        }
+
+        // [SK-SEC-012 | 2026-12-18] is_featured sirf super-admin
+        if (!Gate::allows('feature', Video::class)) {
+            unset($validated['is_featured']);
         }
 
         // dd($validated);
@@ -200,14 +209,10 @@ class VideoController extends Controller
 
     public function edit(Video $video)
     {
-        // Gate::authorize('update', $video);
+        // [SK-SEC-012 | 2026-12-18] Policy: school-admin sirf apne school ki video (apni purani doosre school ki bhi nahi)
+        Gate::authorize('update', $video);
 
         $user = auth()->user();
-
-        // Check if user has permission to edit this video
-        if (!$this->canEditVideo($user, $video)) {
-            abort(403, 'You do not have permission to edit this video.');
-        }
 
         $categories = VideoCategory::where('status', 'active')->get();
 
@@ -226,14 +231,10 @@ class VideoController extends Controller
 
     public function update(Request $request, Video $video)
     {
-        // Gate::authorize('update', $video);
+        // [SK-SEC-012 | 2026-12-18] Policy: pehle sirf commented-out Gate tha
+        Gate::authorize('update', $video);
 
         $user = auth()->user();
-
-        // Check if user has permission to update this video
-        if (!$this->canEditVideo($user, $video)) {
-            abort(403, 'You do not have permission to update this video.');
-        }
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -254,6 +255,11 @@ class VideoController extends Controller
             $validated['school_id'] = $user->school_id;
         }
 
+        // [SK-SEC-012 | 2026-12-18] is_featured sirf super-admin
+        if (!Gate::allows('feature', Video::class)) {
+            unset($validated['is_featured']);
+        }
+
         if ($video->status === 'draft' && $request->status === 'published') {
             $validated['published_at'] = now();
         }
@@ -266,14 +272,8 @@ class VideoController extends Controller
 
     public function destroy(Video $video)
     {
-        // Gate::authorize('delete', $video);
-
-        $user = auth()->user();
-
-        // Check if user has permission to delete this video
-        if (!$this->canEditVideo($user, $video)) {
-            abort(403, 'You do not have permission to delete this video.');
-        }
+        // [SK-SEC-012 | 2026-12-18] Policy: pehle sirf commented-out Gate tha
+        Gate::authorize('delete', $video);
 
         $video->delete();
 
@@ -283,6 +283,9 @@ class VideoController extends Controller
 
     public function myVideos(Request $request)
     {
+        // [SK-SEC-012 | 2026-12-18] null school wala school-admin 403
+        Gate::authorize('viewAny', Video::class);
+
         $user = auth()->user();
 
         $query = Video::where('user_id', $user->id)
@@ -340,52 +343,5 @@ class VideoController extends Controller
             'publishedCount',
             'draftCount'
         ));
-    }
-
-    /**
-     * Check if user can view a specific video
-     */
-    private function canViewVideo($user, $video)
-    {
-        if ($user->hasRole('super-admin')) {
-            return true;
-        }
-
-        if ($video->user_id === $user->id) {
-            return true;
-        }
-
-        if ($user->hasRole('school-admin') && $video->school_id === $user->school_id) {
-            return true;
-        }
-
-        // Check if video is public
-        if ($video->visibility === 'public') {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Check if user can edit/delete a specific video
-     */
-    private function canEditVideo($user, $video)
-    {
-        if ($user->hasRole('super-admin')) {
-            return true;
-        }
-
-        // User can edit their own videos
-        if ($video->user_id === $user->id) {
-            return true;
-        }
-
-        // School admin can edit videos from their school
-        if ($user->hasRole('school-admin') && $video->school_id === $user->school_id) {
-            return true;
-        }
-
-        return false;
     }
 }
