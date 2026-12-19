@@ -230,10 +230,11 @@ Route::group([
 
         // Admin routes 
         Route::get('school-admin/inquiries', [ContactInquiryController::class, 'index'])->name('admin.inquiries.index');
+        // [SK-SEC-015 | 2026-12-19] stats route `{inquiry}` se PEHLE (pehle baad mein thi, to 'stats' ko inquiry id samajh kar 404 aata tha)
+        Route::get('school-admin/inquiries/stats', [ContactInquiryController::class, 'getStats'])->name('admin.inquiries.stats');
         Route::get('school-admin/inquiries/{inquiry}', [ContactInquiryController::class, 'show'])->name('admin.inquiries.show');
         Route::patch('school-admin/inquiries/{inquiry}/status', [ContactInquiryController::class, 'updateStatus'])->name('admin.inquiries.updateStatus');
         Route::post('school-admin/inquiries/{inquiry}/assign', [ContactInquiryController::class, 'assign'])->name('admin.inquiries.assign');
-        Route::get('school-admin/inquiries/stats', [ContactInquiryController::class, 'getStats'])->name('admin.inquiries.stats');
         // Admin Review Routes
         Route::get('dashboard/reviews', [App\Http\Controllers\ReviewController::class, 'index'])->name('reviews.index');
         Route::get('dashboard/reviews/create', [App\Http\Controllers\ReviewController::class, 'create'])->name('reviews.create');

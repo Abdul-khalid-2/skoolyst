@@ -16,7 +16,8 @@ class StoreContactInquiryRequest extends FormRequest
     {
         return [
             'school_id' => 'required|exists:schools,id',
-            'branch_id' => 'nullable|exists:branches,id',
+            // [SK-SEC-015 | 2026-12-19] branch usi school ki ho
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $this->input('school_id'))],
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'phone' => 'nullable|string|max:20',

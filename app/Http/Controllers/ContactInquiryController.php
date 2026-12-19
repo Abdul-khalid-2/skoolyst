@@ -9,7 +9,9 @@ use App\Http\Requests\UpdateContactInquiryStatusRequest;
 use App\Enums\ContactInquiryStatus;
 use App\Mail\SchoolContactInquiryMail;
 use App\Models\ContactInquiry;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -122,10 +124,11 @@ class ContactInquiryController extends Controller
      */
     public function index(Request $request)
     {
-        $schoolId = auth()->user()->school_id;
+        // [SK-SEC-015 | 2026-12-19] null school_id wala school-admin 403 (pehle khali list milti thi); super-admin ko sab
+        Gate::authorize('viewAny', ContactInquiry::class);
 
-        $query = ContactInquiry::with(['school', 'branch', 'assignedAdmin', 'user'])
-            ->forSchool($schoolId)
+        $query = $this->visibleInquiries()
+            ->with(['school', 'branch', 'assignedAdmin', 'user'])
             ->latest();
 
         // Filter by status
@@ -136,10 +139,10 @@ class ContactInquiryController extends Controller
         $inquiries = $query->paginate(20);
 
         // Get statistics
-        $totalInquiries = ContactInquiry::forSchool($schoolId)->count();
-        $newInquiries = ContactInquiry::forSchool($schoolId)->where('status', ContactInquiryStatus::Inbox)->count();
-        $inProgressInquiries = ContactInquiry::forSchool($schoolId)->where('status', ContactInquiryStatus::InProgress)->count();
-        $resolvedInquiries = ContactInquiry::forSchool($schoolId)->where('status', ContactInquiryStatus::Resolved)->count();
+        $totalInquiries = $this->visibleInquiries()->count();
+        $newInquiries = $this->visibleInquiries()->where('status', ContactInquiryStatus::Inbox)->count();
+        $inProgressInquiries = $this->visibleInquiries()->where('status', ContactInquiryStatus::InProgress)->count();
+        $resolvedInquiries = $this->visibleInquiries()->where('status', ContactInquiryStatus::Resolved)->count();
 
         return view('dashboard.inquiries_contacts.index', compact(
             'inquiries',
@@ -155,10 +158,8 @@ class ContactInquiryController extends Controller
      */
     public function show(ContactInquiry $inquiry)
     {
-        // Add basic authorization check
-        if ($inquiry->school_id !== auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-015 | 2026-12-19] Policy (pehle `!==` check tha: super-admin bhi 403 aur int/string ka khatra)
+        Gate::authorize('view', $inquiry);
 
         $inquiry->load(['school', 'branch', 'assignedAdmin']);
 
@@ -170,10 +171,8 @@ class ContactInquiryController extends Controller
      */
     public function updateStatus(UpdateContactInquiryStatusRequest $request, ContactInquiry $inquiry)
     {
-        // Add basic authorization check
-        if ($inquiry->school_id !== auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-015 | 2026-12-19] Policy
+        Gate::authorize('update', $inquiry);
 
         $inquiry->update($request->validated());
 
@@ -185,10 +184,8 @@ class ContactInquiryController extends Controller
      */
     public function assign(AssignContactInquiryRequest $request, ContactInquiry $inquiry)
     {
-        // Add basic authorization check
-        if ($inquiry->school_id !== auth()->user()->school_id) {
-            abort(403, 'Unauthorized action.');
-        }
+        // [SK-SEC-015 | 2026-12-19] Policy; assignee ki shart AssignContactInquiryRequest mein
+        Gate::authorize('update', $inquiry);
 
         $inquiry->update([
             'assigned_to' => $request->validated('assigned_to'),
@@ -206,9 +203,10 @@ class ContactInquiryController extends Controller
      */
     public function getStats()
     {
-        $schoolId = auth()->user()->school_id;
+        // [SK-SEC-015 | 2026-12-19] Policy; school ka filter visibleInquiries() se
+        Gate::authorize('viewAny', ContactInquiry::class);
 
-        $stats = ContactInquiry::where('school_id', $schoolId) // Direct where clause
+        $stats = $this->visibleInquiries()
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status')
@@ -228,11 +226,13 @@ class ContactInquiryController extends Controller
 
     public function getNotificationCount()
     {
-        $schoolId = auth()->user()->school_id;
+        // [SK-SEC-015 | 2026-12-19] route sirf `auth` group mein hai: school-admin (school ke saath) aur super-admin ke ilawa 403
+        Gate::authorize('viewAny', ContactInquiry::class);
 
-        $newCount = ContactInquiry::forSchool($schoolId)
-            ->where('status', ContactInquiryStatus::Inbox)
-            ->count();
+        // bell sirf school-admin ko dikhta hai, is liye super-admin ke liye count 0 (pehle bhi 0 tha)
+        $newCount = auth()->user()->hasRole('super-admin')
+            ? 0
+            : $this->visibleInquiries()->where('status', ContactInquiryStatus::Inbox)->count();
 
         return response()->json([
             'count' => $newCount,
@@ -244,8 +244,8 @@ class ContactInquiryController extends Controller
      */
     public function markAsRead(ContactInquiry $inquiry)
     {
-        // Authorization check
-        if ($inquiry->school_id !== auth()->user()->school_id) {
+        // [SK-SEC-015 | 2026-12-19] Policy (route sirf `auth` group mein hai, school-user bhi pahunch sakta tha); JSON 403 purane format mein
+        if (Gate::denies('update', $inquiry)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized action.'
@@ -257,6 +257,19 @@ class ContactInquiryController extends Controller
         ]);
 
         return redirect()->back()->with('success', 'Inquiry marked as read successfully.');
+    }
+
+    /**
+     * [SK-SEC-015 | 2026-12-19] Query jo is user ko dikhni chahiye: super-admin ko sab, school-admin ko sirf apna school.
+     */
+    private function visibleInquiries()
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return $user->hasRole('super-admin')
+            ? ContactInquiry::query()
+            : ContactInquiry::forSchool($user->school_id);
     }
 
     public function create()
