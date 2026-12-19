@@ -8,7 +8,10 @@ use App\Models\School;
 use App\Services\ImageWebpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 
 class PageController extends Controller
@@ -24,18 +27,18 @@ class PageController extends Controller
             return redirect()->route('dashboard')->with('error', 'Event not found.');
         }
 
+        // [SK-SEC-014 | 2026-12-19] Event apne school ka ho (EventPolicy), warna 403; null school_id wala school-admin bhi 403
+        Gate::authorize('view', $event);
+
         $school_uuid = $event->school->uuid;
         $user = auth()->user();
 
         $query = Page::with(['school', 'event'])
             ->where('event_id', $id);
 
-        if ($user->hasRole('super-admin')) {
-            // No additional filters for super-admin
-        } elseif ($user->hasRole('school-admin')) {
+        // [SK-SEC-014 | 2026-12-19] school-admin ko sirf apne school ke pages (super-admin ko sab)
+        if (!$user->hasRole('super-admin')) {
             $query->where('school_id', $user->school_id);
-        } else {
-            return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
         }
         $pages = $query->latest()->paginate(10);
         return view('dashboard.events.advertisements', compact('pages', 'id', 'school_uuid'));
@@ -47,6 +50,10 @@ class PageController extends Controller
     public function create(string $school_uuid, $event_id)
     {
         $event = Event::with('school')->findOrFail($event_id);
+
+        // [SK-SEC-014 | 2026-12-19] doosre school ke event par page banane ka form nahi
+        Gate::authorize('update', $event);
+
         return view('dashboard.events.advertisement_template', compact('event'));
     }
 
@@ -55,9 +62,21 @@ class PageController extends Controller
      */
     public function store(Request $request, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-014 | 2026-12-19] pehle school_id check aur Gate (try/catch se pehle, 403 ke liye), phir baqi validation
+        $schoolValidator = Validator::make($request->all(), ['school_id' => 'required|exists:schools,id']);
+        if ($schoolValidator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $schoolValidator->errors()
+            ], 422);
+        }
+        Gate::authorize('update', School::findOrFail($request->school_id));
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'event_id' => 'required|exists:events,id',
+            // [SK-SEC-014 | 2026-12-19] event usi school ka ho
+            'event_id' => ['required', Rule::exists('events', 'id')->where('school_id', $request->school_id)],
             'school_id' => 'required|exists:schools,id',
             'form_data' => 'required|json',
         ]);
@@ -107,9 +126,12 @@ class PageController extends Controller
                 'redirect_url' => route('pages.show', [$page->slug, $page->uuid])
             ]);
         } catch (\Exception $e) {
+            // [SK-SEC-014 | 2026-12-19] Exception ka matn user ko nahi, sirf log mein
+            Log::error('Page store failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create page: ' . $e->getMessage()
+                'message' => 'Failed to create page'
             ], 500);
         }
     }
@@ -120,6 +142,9 @@ class PageController extends Controller
     public function show($slug, string $page_uuid)
     {
         $page = Page::where('slug', $slug)->where('uuid', $page_uuid)->firstOrFail();
+
+        // [SK-SEC-014 | 2026-12-19] dashboard preview: school-admin sirf apne school ka page (public view alag controller se hai)
+        Gate::authorize('view', $page);
 
         // Prepare data for display - convert image paths to URLs
         $page->structure = $this->prepareForDisplay($page->structure);
@@ -134,6 +159,10 @@ class PageController extends Controller
     {
         $user = auth()->user();
         $page = Page::with(['school', 'event'])->findOrFail($id);
+
+        // [SK-SEC-014 | 2026-12-19] Policy
+        Gate::authorize('update', $page);
+
         $events = Event::where('school_id', $page->school_id)->get();
 
         // Prepare structure for editing
@@ -149,9 +178,14 @@ class PageController extends Controller
     // Update existing page
     public function update(Request $request, $id, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-014 | 2026-12-19] page pehle, Gate try/catch aur validation se pehle (pehle findOrFail try ke andar tha, missing page par 500)
+        $page = Page::findOrFail($id);
+        Gate::authorize('update', $page);
+
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'event_id' => 'nullable|exists:events,id',
+            // [SK-SEC-014 | 2026-12-19] event usi school ka ho jis school ka page hai
+            'event_id' => ['nullable', Rule::exists('events', 'id')->where('school_id', $page->school_id)],
             'form_data' => 'required|json',
         ]);
 
@@ -164,8 +198,6 @@ class PageController extends Controller
         }
 
         try {
-            $page = Page::findOrFail($id);
-
             $formData = json_decode($request->form_data, true);
 
             // Process images from base64 to file storage
@@ -203,9 +235,11 @@ class PageController extends Controller
                 'redirect_url' => route('pages.show', [$page->slug, $page->uuid])
             ]);
         } catch (\Exception $e) {
+            Log::error('Page update failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update page: ' . $e->getMessage()
+                'message' => 'Failed to update page'
             ], 500);
         }
     }
@@ -215,18 +249,22 @@ class PageController extends Controller
      */
     public function destroy($id)
     {
-        try {
-            $page = Page::findOrFail($id);
+        // [SK-SEC-014 | 2026-12-19] page + Gate try/catch se pehle (403 ke liye)
+        $page = Page::findOrFail($id);
+        Gate::authorize('delete', $page);
 
+        try {
             // Delete associated images from storage
             $this->deletePageImages($page);
 
             $page->delete();
             return redirect()->back()->with('success', 'Page deleted successfully!');
         } catch (\Exception $e) {
+            Log::error('Page destroy failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete page: ' . $e->getMessage()
+                'message' => 'Failed to delete page'
             ], 500);
         }
     }
@@ -553,9 +591,11 @@ class PageController extends Controller
      */
     public function duplicate($id)
     {
-        try {
-            $originalPage = Page::findOrFail($id);
+        // [SK-SEC-014 | 2026-12-19] is method ka route abhi nahi hai; agar kabhi khula to Policy pehle se lagi hai
+        $originalPage = Page::findOrFail($id);
+        Gate::authorize('update', $originalPage);
 
+        try {
             $newPage = $originalPage->replicate();
             $newPage->name = $originalPage->name . ' - Copy';
             $newPage->slug = $this->generateUniqueSlug($newPage->name);
@@ -571,9 +611,11 @@ class PageController extends Controller
                 'redirect_url' => route('pages.edit', $newPage->id)
             ]);
         } catch (\Exception $e) {
+            Log::error('Page duplicate failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to duplicate page: ' . $e->getMessage()
+                'message' => 'Failed to duplicate page'
             ], 500);
         }
     }
@@ -583,6 +625,9 @@ class PageController extends Controller
      */
     public function getByEvent($eventId)
     {
+        // [SK-SEC-014 | 2026-12-19] is method ka bhi route abhi nahi hai; agar kabhi khula to Event ka Gate pehle se hai
+        Gate::authorize('view', Event::findOrFail($eventId));
+
         try {
             $pages = Page::where('event_id', $eventId)
                 ->select('id', 'name', 'slug', 'created_at')
@@ -594,9 +639,11 @@ class PageController extends Controller
                 'pages' => $pages
             ]);
         } catch (\Exception $e) {
+            Log::error('Page getByEvent failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to fetch pages: ' . $e->getMessage()
+                'message' => 'Failed to fetch pages'
             ], 500);
         }
     }
