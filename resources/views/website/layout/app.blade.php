@@ -104,6 +104,23 @@
             'description' => 'SKOOLYST Pakistan helps parents discover, compare, and connect with schools across Pakistan.',
             'areaServed' => ['@type' => 'Country', 'name' => 'Pakistan'],
             'availableLanguage' => ['English', 'Urdu'],
+            // [SK-SEO-010 | 2026-12-19] email/phone/address wohi jo site par pehle se likhe hain (header + contact page ka JSON-LD); sameAs abhi bhi nahi (footer aur JSON-LD ke links alag hain, Khalid confirm karein)
+            'email' => 'skoolyst@gmail.com',
+            'telephone' => '+92-334-0673401',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Gulzar-e-Hijri',
+                'addressLocality' => 'Karachi',
+                'addressCountry' => 'PK',
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'email' => 'skoolyst@gmail.com',
+                'telephone' => '+92-334-0673401',
+                'areaServed' => 'PK',
+                'availableLanguage' => ['English', 'Urdu'],
+            ],
         ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
     </script>
 

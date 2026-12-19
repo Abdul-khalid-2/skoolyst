@@ -97,6 +97,23 @@ test('organization node has name url and a logo that exists', function () {
         ->and($org['logo']['url'])->toContain('assets/assets/skoolyst_web_logo_3.png');
 });
 
+// [SK-SEO-010 | 2026-12-19] Organization mein site par maujood email/phone/address (Karachi) aur contactPoint
+test('organization node carries the contact details shown on the site', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+    $org = collect($m[1])->map(fn ($j) => json_decode($j, true))->first(fn ($d) => ($d['@type'] ?? null) === 'Organization');
+
+    expect($org['email'])->toBe('skoolyst@gmail.com')
+        ->and($org['telephone'])->toBe('+92-334-0673401')
+        ->and($org['address']['addressLocality'])->toBe('Karachi')
+        ->and($org['address']['addressCountry'])->toBe('PK')
+        ->and($org['contactPoint']['contactType'])->toBe('customer support')
+        ->and($org)->not->toHaveKey('sameAs');
+    // header par dikhne wala email/phone JSON-LD se mel khata hai
+    expect($html)->toContain('skoolyst@gmail.com')->toContain('+92 334 0673401');
+});
+
 test('robots txt declares content signals', function () {
     expect(file_get_contents(public_path('robots.txt')))->toContain('Content-Signal: search=yes, ai-input=yes, ai-train=no');
 });
