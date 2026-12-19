@@ -67,7 +67,12 @@
                                             <div class="flex-grow-1">
                                                 <h6 class="alert-heading mb-2">Current Video Preview:</h6>
                                                 <div class="ratio ratio-16x9 mt-3">
-                                                    {!! $video->embed_video_link !!}
+                                                    {{-- [SK-SEC-020b | 2026-12-19] Stored iframe raw print nahi hota (XSS); preview video_id se bana, website jaisa --}}
+                                                    @if($video->video_id)
+                                                        <iframe src="https://www.youtube.com/embed/{{ $video->video_id }}" title="Video preview" allowfullscreen></iframe>
+                                                    @else
+                                                        <div class="d-flex align-items-center justify-content-center bg-light text-muted">Preview available nahi (video id detect nahi hui)</div>
+                                                    @endif
                                                 </div>
                                                 <small class="d-block mt-2">
                                                     Video ID: {{ $video->video_id ?? 'Not detected' }}

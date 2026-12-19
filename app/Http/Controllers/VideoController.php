@@ -171,7 +171,8 @@ class VideoController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'embed_video_link' => ['required', 'regex:/^<iframe.*<\/iframe>$/s'],
+            // [SK-SEC-020b | 2026-12-19] Pehle sirf `^<iframe.*</iframe>$` tha (beech mein script/onload guzar jata tha); ab sirf asli YouTube iframe
+            'embed_video_link' => ['required', new \App\Rules\YouTubeEmbed()],
             'category_id' => 'nullable|exists:video_categories,id',
             // [SK-SEC-012 | 2026-12-18] super-admin ke liye school_id (pehle validate hi nahi hota tha); school-admin ka neeche apne school par override
             'school_id' => 'nullable|exists:schools,id',
@@ -239,7 +240,8 @@ class VideoController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'embed_video_link' => ['required', 'regex:/^<iframe.*<\/iframe>$/s'],
+            // [SK-SEC-020b | 2026-12-19] Pehle sirf `^<iframe.*</iframe>$` tha (beech mein script/onload guzar jata tha); ab sirf asli YouTube iframe
+            'embed_video_link' => ['required', new \App\Rules\YouTubeEmbed()],
             'category_id' => 'nullable|exists:video_categories,id',
             'school_id' => 'nullable|exists:schools,id',
             'is_featured' => 'boolean',
