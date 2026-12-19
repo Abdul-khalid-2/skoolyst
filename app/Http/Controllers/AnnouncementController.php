@@ -75,7 +75,8 @@ class AnnouncementController extends Controller
         // [SK-SEC-009 | 2026-12-17] except() ki jagah only(): school_id, view_count, uuid, slug request se set nahi ho sakte
         $data = $request->only($this->allowedFields());
         $data['school_id'] = $school->id;
-        $data['content'] = $this->sanitizeAnnouncementContent($request->content);
+        // [SK-SEC-020a | 2026-12-19] Purana strip_tags+regex sanitizer bypass hota tha (ek tag mein 2 on* handler, entity wala javascript:, data: URL); ab HTML parse karke allowlist
+        $data['content'] = \App\Support\HtmlSanitizer::clean($request->content);
 
         // ✅ Handle feature image upload (stored under website disk)
         if ($request->hasFile('feature_image')) {
@@ -143,7 +144,8 @@ class AnnouncementController extends Controller
 
         // [SK-SEC-009 | 2026-12-17] except() ki jagah only(): school_id waghera request se badal nahi sakte
         $data = $request->only($this->allowedFields());
-        $data['content'] = $this->sanitizeAnnouncementContent($request->content);
+        // [SK-SEC-020a | 2026-12-19] Purana strip_tags+regex sanitizer bypass hota tha (ek tag mein 2 on* handler, entity wala javascript:, data: URL); ab HTML parse karke allowlist
+        $data['content'] = \App\Support\HtmlSanitizer::clean($request->content);
 
         if ($request->hasFile('feature_image')) {
             // Delete old image
@@ -165,27 +167,6 @@ class AnnouncementController extends Controller
     private function allowedFields(): array
     {
         return ['title', 'content', 'branch_id', 'status', 'publish_at', 'expire_at', 'meta_title', 'meta_description'];
-    }
-
-    /**
-     * Sanitize CKEditor content without requiring Mews/Purifier.
-     */
-    private function sanitizeAnnouncementContent($content)
-    {
-        // Allow common markup used by CKEditor while stripping dangerous tags
-        $allowedTags = '<p><br><strong><b><em><i><u><ul><ol><li><a><img><h1><h2><h3><h4><h5><h6><blockquote><pre><code>';
-
-        $clean = strip_tags($content, $allowedTags);
-
-        // Remove XSS vectors in attributes and javascript: URLs.
-        $clean = preg_replace('/(<[^>]+)(on\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+))/i', '$1', $clean);
-        $clean = preg_replace('/(href|src)\s*=\s*("|\')?\s*javascript:[^"\'>\s]*/i', '$1=""', $clean);
-
-        // Remove any remaining <script> and <style> blocks.
-        $clean = preg_replace('/<script[^>]*>.*?<\\/script>/is', '', $clean);
-        $clean = preg_replace('/<style[^>]*>.*?<\\/style>/is', '', $clean);
-
-        return $clean;
     }
 
     public function destroy($uuid)
