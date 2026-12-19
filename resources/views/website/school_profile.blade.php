@@ -99,17 +99,7 @@
 <title>{{ $metaTitle }}</title>
 <meta name="description" content="{{ $metaDescription }}">
 <link rel="canonical" href="{{ url()->current() }}">
-@php
-    try {
-        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, [], true);
-        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, [], true);
-    } catch (\Throwable $e) {
-        $hreflangEn = $hreflangUr = null;
-    }
-@endphp
-@if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
-@if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
-@if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
+{{-- [SK-SEO-006 | 2026-12-16] apna hreflang hata diya: ab layout/app.blade.php se hamesha aata hai (duplicate tha) --}}
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website">
@@ -126,11 +116,12 @@
 <meta property="twitter:description" content="{{ $metaDescription }}">
 <meta property="twitter:image" content="{{ $ogImage }}">
 
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode($schoolSchema, JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+{!! \App\Support\JsonLd::encode($schoolSchema) !!}
 </script>
 <script type="application/ld+json">
-{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+{!! \App\Support\JsonLd::encode($breadcrumbSchema) !!}
 </script>
 @endpush
 

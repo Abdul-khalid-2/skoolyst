@@ -41,15 +41,18 @@
     @endunless
 
     @unless($pageSetsOwnCanonical ?? false)
-    <!-- Default canonical; pages with a full @push("meta") block that includes their own should pass pageSetsOwnCanonical -->
+    {{-- [SK-TEST-006 | 2026-12-17] Default canonical; jin pages ka apna canonical push(meta) mein hai wo pageSetsOwnCanonical pass karein. Pehle yahan HTML comment mein asli push directive tha jis ka endpush nahi tha. --}}
     <link rel="canonical" href="{{ url()->current() }}">
+    @endunless
 
+    {{-- [SK-SEO-006 | 2026-12-16] hreflang ab canonical ke @unless se bahar: har localized page par hamesha yahin se (pehle compare/videos par gayab tha) --}}
     {{-- hreflang alternates so the EN and UR versions of the same page are not
          treated as canonical duplicates of each other in Google Search Console. --}}
+    {{-- [SK-SEO-003 | 2026-12-15] hreflang bina /en: English ka asli URL bina prefix (hideDefaultLocaleInURL=true) --}}
     @php
         try {
-            $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, [], true);
-            $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, [], true);
+            $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, []);
+            $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, []);
         } catch (\Throwable $e) {
             $hreflangEn = $hreflangUr = null;
         }
@@ -57,10 +60,10 @@
     @if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
     @if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
     @if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
-    @endunless
 
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
     <script type="application/ld+json">
-        {!! json_encode([
+        {!! \App\Support\JsonLd::encode([
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
             'name' => 'SKOOLYST Pakistan',
@@ -74,20 +77,52 @@
                 ],
                 'query-input' => 'required name=search_term_string',
             ],
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => 'SKOOLYST Pakistan',
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => asset('assets/images/logo.png')
-                ],
-            ],
+            // [SK-SEO-009 | 2026-12-19] publisher ab neeche wale asli Organization node ka reference (pehle yahan adhoora Organization tha aur logo ka path 404 tha)
+            'publisher' => ['@id' => url('/') . '#organization'],
             'sameAs' => [
                 'https://www.facebook.com/skoolystpk',
                 'https://www.instagram.com/skoolystpk',
                 'https://twitter.com/skoolystpk'
             ]
-        ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+        ]) !!}
+    </script>
+
+    {{-- [SK-SEO-009 | 2026-12-19] Organization node (har page par): naam, url, logo (asli header wala logo), zabaan, ilaqa. sameAs/contact/address jaan boojh kar nahi: Khalid se confirm hone par --}}
+    <script type="application/ld+json">
+        {!! \App\Support\JsonLd::encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            '@id' => url('/') . '#organization',
+            'name' => 'SKOOLYST Pakistan',
+            'alternateName' => 'SKOOLYST',
+            'url' => url('/'),
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => asset('assets/assets/skoolyst_web_logo_3.png'),
+                'width' => 894,
+                'height' => 279,
+            ],
+            'description' => 'SKOOLYST Pakistan helps parents discover, compare, and connect with schools across Pakistan.',
+            'areaServed' => ['@type' => 'Country', 'name' => 'Pakistan'],
+            'availableLanguage' => ['English', 'Urdu'],
+            // [SK-SEO-010 | 2026-12-19] email/phone/address wohi jo site par pehle se likhe hain (header + contact page ka JSON-LD); sameAs abhi bhi nahi (footer aur JSON-LD ke links alag hain, Khalid confirm karein)
+            'email' => 'skoolyst@gmail.com',
+            'telephone' => '+92-334-0673401',
+            'address' => [
+                '@type' => 'PostalAddress',
+                'streetAddress' => 'Gulzar-e-Hijri',
+                'addressLocality' => 'Karachi',
+                'addressCountry' => 'PK',
+            ],
+            'contactPoint' => [
+                '@type' => 'ContactPoint',
+                'contactType' => 'customer support',
+                'email' => 'skoolyst@gmail.com',
+                'telephone' => '+92-334-0673401',
+                'areaServed' => 'PK',
+                'availableLanguage' => ['English', 'Urdu'],
+            ],
+        ]) !!}
     </script>
 
 
@@ -231,6 +266,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
     
     {{-- [SK-CLEAN-002 | 2026-12-13] window.assetBaseUrl hata diya: sirf product-modal.js ke liye tha, ab koi use nahi karta. --}}
+    {{-- [SK-SEO-009 | 2026-12-19] WebMCP: in-browser AI agents ke liye `search_schools` tool (navigator.modelContext.registerTool) --}}
+    <script src="{{ asset('assets/js/webmcp.js') }}?v={{ filemtime(public_path('assets/js/webmcp.js')) }}" data-search-url="{{ route('search.schools') }}" defer></script>
     @stack('scripts')
 
     <script>

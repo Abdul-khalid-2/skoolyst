@@ -4,6 +4,8 @@
         <div class="contact-form-section">
             <form id="contactForm" class="contact-form" action="{{ route('contact.inquiry.store') }}" method="POST">
                 @csrf
+                {{-- [SK-SEC-016 | 2026-12-19] bot-guard (honeypot + time trap) --}}
+                <x-spam-guard />
                 <input type="hidden" name="school_id" value="{{ $school->id }}">
 
                 <div class="form-row">

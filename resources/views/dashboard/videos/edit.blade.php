@@ -149,6 +149,8 @@
                                     <h6 class="mb-3 border-bottom pb-2">
                                         <i class="fas fa-cog me-2"></i> Video Settings
                                     </h6>
+                                    {{-- [SK-SEC-012 | 2026-12-18] is_featured switch sirf super-admin ko (server par bhi Policy `feature`) --}}
+                                    @role('super-admin')
                                     <div class="mb-3">
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" role="switch" id="is_featured" name="is_featured" value="1"
@@ -161,6 +163,7 @@
                                         <div class="text-danger">{{ $message }}</div>
                                         @enderror
                                     </div>
+                                    @endrole
                                 </div>
                                 <!-- SEO Settings -->
                                 <div class="mb-4">

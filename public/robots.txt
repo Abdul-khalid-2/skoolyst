@@ -1,10 +1,8 @@
 User-agent: *
 Allow: /
-Disallow: /*/mcq/practice/
-Disallow: /*/mcq/take/
-Disallow: /*/mcq/test-attempts/
-Disallow: /*/mcq/topic/*/results
-Disallow: /*/mcq/test/*/subject/*/results
+# [SK-SEO-009 | 2026-12-19] Content Signals: search aur AI answers (ai-input) ki ijazat, AI training ki nahi. Khalid ka faisla baqi: yeh default hai
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+# [SK-SEO-008 | 2026-12-16] Purane /*/mcq/... rules hata diye: MCQs ab alag app (mcqs.skoolyst.com) hai, is app mein ye routes nahi
 Disallow: /*/videos/*/comments
 Disallow: /*/dashboard/videos/*/reactions
 Disallow: /admin/

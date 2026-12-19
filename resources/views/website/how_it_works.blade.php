@@ -1,5 +1,11 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-006 | 2026-12-16] page apna poora meta/canonical @push('meta') se deta hai: layout ka generic title/description/og/canonical double na ho --}}
+@php
+    $pageSetsOwnMeta = true;
+    $pageSetsOwnCanonical = true;
+@endphp
+
 @push('styles')
 
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
@@ -24,15 +30,16 @@
 <meta name="twitter:title" content="How SKOOLYST Works — Discover & Compare Schools in Pakistan">
 <meta name="twitter:description" content="Learn how SKOOLYST helps schools, parents and students connect on Pakistan's leading school discovery platform.">
 <meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'WebPage',
     'name' => 'How SKOOLYST Works',
     'description' => "Learn how SKOOLYST helps schools, parents and students connect on Pakistan's leading school discovery platform.",
     'url' => url()->current(),
     'isPartOf' => ['@type' => 'WebSite', 'name' => 'SKOOLYST Pakistan', 'url' => url('/')],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 

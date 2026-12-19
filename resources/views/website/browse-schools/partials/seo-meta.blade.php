@@ -243,13 +243,6 @@
         ])),
     ];
 
-    try {
-        $hreflangEn = LaravelLocalization::getLocalizedURL('en', null, [], true);
-        $hreflangUr = LaravelLocalization::getLocalizedURL('ur', null, [], true);
-    } catch (\Throwable $e) {
-        $hreflangEn = $hreflangUr = null;
-    }
-
     // Expose for page-header & seo-content partials
     View::share('seoH1', $h1);
     View::share('seoIntro', $intro);
@@ -265,9 +258,7 @@
 <meta name="geo.placename" content="Pakistan">
 <link rel="canonical" href="{{ $canonicalUrl }}">
 
-@if($hreflangEn)<link rel="alternate" hreflang="en" href="{{ $hreflangEn }}">@endif
-@if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
-@if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
+{{-- [SK-SEO-006 | 2026-12-16] apna hreflang hata diya: layout/app.blade.php se aata hai (duplicate tha) --}}
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SKOOLYST Pakistan">
@@ -290,11 +281,12 @@
 <link rel="next" href="{{ $schools->nextPageUrl() }}">
 @endif
 
-<script type="application/ld+json">{!! json_encode($organizationSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($webPageSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($collectionSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($organizationSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($webPageSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($collectionSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($breadcrumbSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($faqSchema) !!}</script>
 @if (! empty($schoolEntities))
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => $schoolEntities], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode(['@context' => 'https://schema.org', '@graph' => $schoolEntities]) !!}</script>
 @endif

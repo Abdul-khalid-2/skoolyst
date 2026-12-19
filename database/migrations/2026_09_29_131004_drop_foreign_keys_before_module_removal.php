@@ -22,6 +22,13 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // [SK-TEST-004 | 2026-12-16] sqlite column hatane se pehle us ka index hatana mangta hai; MySQL par kuch nahi badla.
+        if (Schema::getConnection()->getDriverName() === 'sqlite' && Schema::hasIndex('videos', 'videos_shop_id_status_index')) {
+            Schema::table('videos', function (Blueprint $table) {
+                $table->dropIndex('videos_shop_id_status_index');
+            });
+        }
+
         if (Schema::hasColumn('videos', 'shop_id')) {
             Schema::table('videos', function (Blueprint $table) {
                 $table->dropForeign(['shop_id']);

@@ -1,4 +1,5 @@
 <x-app-layout>
+{{-- [SK-SEC-015 | 2026-12-19] status ContactInquiryStatus enum hai: `$inquiry->status` ko string se compare/str_replace karne par 500 aata tha, ab `->value` --}}
     <main class="main-content">
         <section id="inquiries" class="page-section">
             <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
@@ -111,7 +112,7 @@
                         </thead>
                         <tbody>
                             @forelse($inquiries as $inquiry)
-                            <tr class="{{ $inquiry->status === 'new' ? 'table-warning' : '' }}">
+                            <tr class="{{ $inquiry->status->value === 'new' ? 'table-warning' : '' }}">
                                 <td>{{ ($inquiries->currentPage() - 1) * $inquiries->perPage() + $loop->iteration }}</td>
                                 <td>
                                     <div class="d-flex align-items-center">
@@ -150,8 +151,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge bg-{{ $inquiry->status === 'new' ? 'danger' : ($inquiry->status === 'in_progress' ? 'warning' : ($inquiry->status === 'resolved' ? 'success' : 'secondary')) }}">
-                                        {{ ucfirst(str_replace('_', ' ', $inquiry->status)) }}
+                                    <span class="badge bg-{{ $inquiry->status->value === 'new' ? 'danger' : ($inquiry->status->value === 'in_progress' ? 'warning' : ($inquiry->status->value === 'resolved' ? 'success' : 'secondary')) }}">
+                                        {{ ucfirst(str_replace('_', ' ', $inquiry->status->value)) }}
                                     </span>
                                 </td>
                                 <td>
@@ -169,7 +170,7 @@
                                                 <i class="fas fa-cog"></i>
                                             </button>
                                             <ul class="dropdown-menu">
-                                                @if($inquiry->status === 'new')
+                                                @if($inquiry->status->value === 'new')
                                                     <li>
                                                         <form action="{{ route('admin.inquiries.updateStatus', $inquiry->id) }}" method="POST" class="d-inline">
                                                             @csrf
@@ -179,7 +180,7 @@
                                                         </form>
                                                     </li>
                                                 @endif
-                                                @if($inquiry->status === 'in_progress')
+                                                @if($inquiry->status->value === 'in_progress')
                                                     <li>
                                                         <form action="{{ route('admin.inquiries.updateStatus', $inquiry->id) }}" method="POST" class="d-inline">
                                                             @csrf

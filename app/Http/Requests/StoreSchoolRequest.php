@@ -2,13 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Models\School;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSchoolRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return auth()->check();
+        // [SK-SEC-005 | 2026-12-17] validation se pehle policy check
+        return $this->user()?->can('create', School::class) ?? false;
     }
 
     public function rules(): array

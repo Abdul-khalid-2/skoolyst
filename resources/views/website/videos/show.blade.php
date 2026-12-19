@@ -1,5 +1,11 @@
 @extends('website.layout.app')
 
+{{-- [SK-SEO-006 | 2026-12-16] page apna poora meta/canonical @push('meta') se deta hai: layout ka generic title/description/og/canonical double na ho --}}
+@php
+    $pageSetsOwnMeta = true;
+    $pageSetsOwnCanonical = true;
+@endphp
+
 @push('styles')
 <link rel="stylesheet" href="{{ asset('assets/css/global.css') }}">
 <link rel="stylesheet" href="{{ asset('assets/css/navigation.css') }}">
@@ -23,8 +29,9 @@
 <meta name="twitter:title" content="{{ $video->title }} | SKOOLYST Videos">
 <meta name="twitter:description" content="{{ Str::limit(strip_tags($video->description ?? ''), 155) }}">
 <meta name="twitter:image" content="https://img.youtube.com/vi/{{ $video->video_id }}/hqdefault.jpg">
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'VideoObject',
     'name' => $video->title,
@@ -39,10 +46,10 @@
         'url' => url('/'),
         'logo' => ['@type' => 'ImageObject', 'url' => asset('assets/images/logo.png')],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
@@ -50,7 +57,7 @@
         ['@type' => 'ListItem', 'position' => 2, 'name' => 'Videos', 'item' => route('website.videos.index')],
         ['@type' => 'ListItem', 'position' => 3, 'name' => $video->title, 'item' => url()->current()],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 
@@ -288,6 +295,8 @@
                         <div class="card-body">
                             <form id="commentForm" action="{{ route('website.videos.comments.store', $video) }}" method="POST">
                                 @csrf
+                                {{-- [SK-SEC-016 | 2026-12-19] bot-guard (honeypot + time trap) --}}
+                                <x-spam-guard />
                                 <input type="hidden" name="parent_id" id="parent_id" value="">
                                 
                                 <div class="form-group mb-3">

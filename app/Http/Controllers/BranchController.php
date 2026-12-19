@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Gate;
 
 class BranchController extends Controller
 {
@@ -20,6 +21,9 @@ class BranchController extends Controller
      */
     public function index(School $school)
     {
+        // [SK-SEC-006 | 2026-12-17] School ki ijazat pehle; try/catch ke andar nahi, warna 403 ki jagah redirect aata
+        Gate::authorize('view', $school);
+
         try {
             $branches = $school->branches()->withCount(['images', 'events', 'reviews'])
                 ->latest()->paginate(10);
@@ -34,6 +38,9 @@ class BranchController extends Controller
      */
     public function create(School $school)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school mein branch bana sakta hai
+        Gate::authorize('update', $school);
+
         $features = Feature::all();
         return view('dashboard.branches.create', compact('school', 'features'));
     }
@@ -43,6 +50,9 @@ class BranchController extends Controller
      */
     public function store(Request $request, School $school)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school mein branch bana sakta hai (try/catch se pehle)
+        Gate::authorize('update', $school);
+
         try {
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
@@ -88,6 +98,9 @@ class BranchController extends Controller
      */
     public function show(School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch dekh sakta hai
+        Gate::authorize('view', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -103,6 +116,9 @@ class BranchController extends Controller
      */
     public function edit(School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch edit kar sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -118,6 +134,9 @@ class BranchController extends Controller
      */
     public function update(Request $request, School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch badal sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -167,25 +186,28 @@ class BranchController extends Controller
      */
     public function destroy(School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch delete kar sakta hai (SchoolPolicy::delete school-admin ke liye false hai, is liye update)
+        Gate::authorize('update', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
         }
 
+        // [SK-SEC-006 | 2026-12-17] "Sirf ek branch" wali pabandi pehle; pehle images mit jati thi chahe delete mana ho
+        if ($branch->is_main_branch && $school->branches()->count() === 1) {
+            return redirect()->back()
+                ->with('error', 'Cannot delete the only branch. Please create another branch first.');
+        }
+
         try {
-            // Delete all associated images
+            // [SK-SEC-006 | 2026-12-17] Images asal mein 'website' disk par hain, default disk par nahi
             $branch->images()->each(function ($image) {
-                if (Storage::exists($image->image_path)) {
-                    Storage::delete($image->image_path);
+                if (Storage::disk('website')->exists($image->image_path)) {
+                    Storage::disk('website')->delete($image->image_path);
                 }
                 $image->delete();
             });
-
-            // Prevent deletion of the only branch if it's the main branch
-            if ($branch->is_main_branch && $school->branches()->count() === 1) {
-                return redirect()->back()
-                    ->with('error', 'Cannot delete the only branch. Please create another branch first.');
-            }
 
             $branch->delete();
 
@@ -210,6 +232,9 @@ class BranchController extends Controller
      */
     public function imagesIndex(School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch images dekh sakta hai
+        Gate::authorize('view', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -226,6 +251,9 @@ class BranchController extends Controller
      */
     public function storeImages(Request $request, School $school, Branch $branch, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch mein images upload kar sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -294,6 +322,9 @@ class BranchController extends Controller
      */
     public function updateImage(Request $request, School $school, Branch $branch, BranchImage $image)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch image badal sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the image belongs to the branch
         if ($image->branch_id !== $branch->id || $branch->school_id !== $school->id) {
             abort(404);
@@ -351,6 +382,9 @@ class BranchController extends Controller
      */
     public function deleteImage(School $school, Branch $branch, BranchImage $image)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch image delete kar sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the image belongs to the branch
         if ($image->branch_id !== $branch->id || $branch->school_id !== $school->id) {
             abort(404);
@@ -385,6 +419,9 @@ class BranchController extends Controller
      */
     public function reorderImages(Request $request, School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch images ki tarteeb badal sakta hai
+        Gate::authorize('update', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);
@@ -431,6 +468,9 @@ class BranchController extends Controller
      */
     public function getImageStats(School $school, Branch $branch)
     {
+        // [SK-SEC-006 | 2026-12-17] School-admin sirf apne school ki branch image stats dekh sakta hai
+        Gate::authorize('view', $school);
+
         // Verify the branch belongs to the school
         if ($branch->school_id !== $school->id) {
             abort(404);

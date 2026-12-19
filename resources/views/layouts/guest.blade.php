@@ -5,7 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        {{-- [SK-SEO-006 | 2026-12-16] guest layout sirf confirm-password/verify-email ke liye: unique title (slot) aur noindex,follow --}}
+        <title>{{ $title ?? config('app.name', 'Laravel') }}</title>
+        <meta name="robots" content="noindex,follow">
 
         <!-- Figtree: self-hosted (all @font-face use font-display: swap — see public/assets/css/fonts-figtree.css) -->
         <link rel="stylesheet" href="{{ asset('assets/css/fonts-figtree.css') }}">

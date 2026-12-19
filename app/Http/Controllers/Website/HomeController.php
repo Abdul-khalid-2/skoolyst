@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Website;
 
 use App\Http\Controllers\Controller;
 use App\Services\HomeService;
+use App\Support\HomeMarkdown;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -15,10 +16,19 @@ class HomeController extends Controller
         $this->homeService = $homeService;
     }
 
-    public function home()
+    public function home(Request $request)
     {
         $data = $this->homeService->getHomePage();
-        
+
+        // [SK-SEO-009 | 2026-12-19] AI agents jo Accept: text/markdown bhejte hain unhe Markdown (browser ka Accept text/html pehle hota hai, to HTML hi milta hai)
+        if ($request->prefers(['text/html', 'text/markdown']) === 'text/markdown') {
+            return response(
+                HomeMarkdown::render($data['schools'], $data['cities'], $data['curriculums']),
+                200,
+                ['Content-Type' => 'text/markdown; charset=utf-8']
+            );
+        }
+
         return view('website.home', [
             'schools' => $data['schools'],
             'curriculums' => $data['curriculums'],

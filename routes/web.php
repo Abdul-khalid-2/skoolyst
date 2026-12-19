@@ -5,7 +5,6 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\DashboardControlle;
-use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\OAuthClientController;
 use App\Http\Controllers\OAuthController;
@@ -67,7 +66,7 @@ Route::group([
         Route::post('curriculums/quick-store', [CurriculumController::class, 'quickStore'])->name('curriculums.quick-store');
         // User Management Routes
         Route::resource('users', UserController::class);
-        Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.update-status');
+        // [SK-SEC-011 | 2026-12-18] users/{user}/status route hata diya: kuch save nahi karta tha, bas jhoota success deta tha
 
         // Route::get('/school/create', [SchoolController::class, 'create'])->name('schools.create');
 
@@ -98,6 +97,9 @@ Route::group([
 
         // // API route for fetching branches (for event forms)
         Route::get('/api/schools/{school}/branches', function (School $school) {
+            // [SK-SEC-007 | 2026-12-17] doosre school ki branches nahi
+            \Illuminate\Support\Facades\Gate::authorize('view', $school);
+
             return $school->branches()->where('status', 'active')->get();
         });
 
@@ -168,7 +170,7 @@ Route::group([
     Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 
     Route::get('/about', [AboutController::class, 'index'])->name('about');
-    // Route::get('/insights', [AboutController::class, 'about'])->name('about');
+    // [SK-CLEAN-016 | 2026-12-16] Web /insights page hata diya (route pehle se band tha); API /insights alag hai.
     Route::get('/insights/digital-transformation', [AboutController::class, 'digitalTransformation'])->name('insights.digital_transformation');
     Route::get('/insights/school-community', [AboutController::class, 'schoolCommunity'])->name('insights.school_community');
     Route::get('/insights/school-marketing', [AboutController::class, 'schoolMarketing'])->name('insights.school_marketing');
@@ -211,26 +213,29 @@ Route::group([
     Route::get('/event_list/{id}', [AdvertisementPageController::class, 'index'])->name('advertisement_pages.index');
     Route::get('/page-view/{slug}/{page_uuid}', [AdvertisementPageController::class, 'show'])->name('advertisement_pages.show');
 
-    // Central ad engine (ads.skoolyst.com) — click redirect + TEMPORARY debug route.
+    // Central ad engine (ads.skoolyst.com) — click redirect.
+    // [SK-SEC-017 | 2026-12-19] /ads-debug aur /email-debug (temporary debug routes) hata diye gaye.
     Route::get('/ads/click/{placement}', [AdController::class, 'click'])->name('ads.click');
-    Route::get('/ads-debug/{placement}', [AdController::class, 'debug'])->name('ads.debug'); // TODO: remove after testing
 
-    // Central email API (ads.skoolyst.com) — TEMPORARY debug route.
-    Route::get('/email-debug', [EmailController::class, 'debug'])->name('email.debug'); // TODO: remove after testing
+    // [SK-SEC-016 | 2026-12-19] public form par throttle + spam guard (neeche ke 5 routes)
+    Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('website.school.reviews.store');
 
-    Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])->name('website.school.reviews.store');
 
-
-    Route::post('/contact-inquiry', [ContactInquiryController::class, 'store'])->name('contact.inquiry.store');
+    Route::post('/contact-inquiry', [ContactInquiryController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('contact.inquiry.store');
 
     Route::middleware(['auth', 'verified', 'role:super-admin|school-admin'])->group(function () {
 
         // Admin routes 
         Route::get('school-admin/inquiries', [ContactInquiryController::class, 'index'])->name('admin.inquiries.index');
+        // [SK-SEC-015 | 2026-12-19] stats route `{inquiry}` se PEHLE (pehle baad mein thi, to 'stats' ko inquiry id samajh kar 404 aata tha)
+        Route::get('school-admin/inquiries/stats', [ContactInquiryController::class, 'getStats'])->name('admin.inquiries.stats');
         Route::get('school-admin/inquiries/{inquiry}', [ContactInquiryController::class, 'show'])->name('admin.inquiries.show');
         Route::patch('school-admin/inquiries/{inquiry}/status', [ContactInquiryController::class, 'updateStatus'])->name('admin.inquiries.updateStatus');
         Route::post('school-admin/inquiries/{inquiry}/assign', [ContactInquiryController::class, 'assign'])->name('admin.inquiries.assign');
-        Route::get('school-admin/inquiries/stats', [ContactInquiryController::class, 'getStats'])->name('admin.inquiries.stats');
         // Admin Review Routes
         Route::get('dashboard/reviews', [App\Http\Controllers\ReviewController::class, 'index'])->name('reviews.index');
         Route::get('dashboard/reviews/create', [App\Http\Controllers\ReviewController::class, 'create'])->name('reviews.create');
@@ -282,7 +287,9 @@ Route::group([
     });
 
     Route::get('/announcement/{announcement}', [WebsiteAnnouncementController::class, 'show'])->name('website.announcements.show');
-    Route::post('announcements/{uuid}/comments', [WebsiteAnnouncementController::class, 'storeComment'])->name('announcements.comments.store');
+    Route::post('announcements/{uuid}/comments', [WebsiteAnnouncementController::class, 'storeComment'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('announcements.comments.store');
 
     // Route::post('announcements/{uuid}/comments', [AnnouncementController::class, 'storeComment'])
     //     ->name('announcements.comments.store');
@@ -307,7 +314,9 @@ Route::group([
         ->name('website.videos.watch-time');
 
     // Comments
-    Route::post('videos/{video}/comments', [VideoWebsiteController::class, 'storeComment'])->name('website.videos.comments.store');
+    Route::post('videos/{video}/comments', [VideoWebsiteController::class, 'storeComment'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('website.videos.comments.store');
     // GET fallback so search-engine crawlers hitting this POST-only action URL get a
     // 302 redirect instead of a 405/500 (the source of "Blocked due to other 4xx/5xx"
     // entries in Google Search Console).
@@ -317,7 +326,9 @@ Route::group([
 
 
 
-    Route::post('/testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');
+    Route::post('/testimonials', [TestimonialController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('testimonials.store');
     Route::get('/testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
 
 

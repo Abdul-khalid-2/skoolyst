@@ -17,7 +17,8 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    // [SK-TEST-005 | 2026-12-16] App login ke baad home par bhejti hai, dashboard par nahi.
+    $response->assertRedirect(route('website.home', absolute: false));
 });
 
 test('users can not authenticate with invalid password', function () {

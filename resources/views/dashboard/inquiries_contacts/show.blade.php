@@ -1,4 +1,5 @@
 <x-app-layout>
+{{-- [SK-SEC-015 | 2026-12-19] status ContactInquiryStatus enum hai: `$inquiry->status` ko string se compare/str_replace karne par 500 aata tha, ab `->value` --}}
     <main class="main-content">
         <section id="inquiry-detail" class="page-section">
             <!-- Header -->
@@ -22,7 +23,7 @@
                             <i class="fas fa-cog me-2"></i>Actions
                         </button>
                         <ul class="dropdown-menu">
-                            @if($inquiry->status === 'new')
+                            @if($inquiry->status->value === 'new')
                                 <li>
                                     <form action="{{ route('admin.inquiries.updateStatus', $inquiry->id) }}" method="POST" class="d-inline">
                                         @csrf
@@ -34,7 +35,7 @@
                                     </form>
                                 </li>
                             @endif
-                            @if($inquiry->status === 'in_progress')
+                            @if($inquiry->status->value === 'in_progress')
                                 <li>
                                     <form action="{{ route('admin.inquiries.updateStatus', $inquiry->id) }}" method="POST" class="d-inline">
                                         @csrf
@@ -67,8 +68,8 @@
                     <div class="card mb-4">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">Inquiry Information</h5>
-                            <span class="badge bg-{{ $inquiry->status === 'new' ? 'danger' : ($inquiry->status === 'in_progress' ? 'warning' : ($inquiry->status === 'resolved' ? 'success' : 'secondary')) }}">
-                                {{ ucfirst(str_replace('_', ' ', $inquiry->status)) }}
+                            <span class="badge bg-{{ $inquiry->status->value === 'new' ? 'danger' : ($inquiry->status->value === 'in_progress' ? 'warning' : ($inquiry->status->value === 'resolved' ? 'success' : 'secondary')) }}">
+                                {{ ucfirst(str_replace('_', ' ', $inquiry->status->value)) }}
                             </span>
                         </div>
                         <div class="card-body">
@@ -159,10 +160,10 @@
                                     <div class="col-md-6">
                                         <label for="status" class="form-label">Update Status</label>
                                         <select class="form-select" id="status" name="status">
-                                            <option value="new" {{ $inquiry->status === 'new' ? 'selected' : '' }}>New</option>
-                                            <option value="in_progress" {{ $inquiry->status === 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                                            <option value="resolved" {{ $inquiry->status === 'resolved' ? 'selected' : '' }}>Resolved</option>
-                                            <option value="closed" {{ $inquiry->status === 'closed' ? 'selected' : '' }}>Closed</option>
+                                            <option value="new" {{ $inquiry->status->value === 'new' ? 'selected' : '' }}>New</option>
+                                            <option value="in_progress" {{ $inquiry->status->value === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                                            <option value="resolved" {{ $inquiry->status->value === 'resolved' ? 'selected' : '' }}>Resolved</option>
+                                            <option value="closed" {{ $inquiry->status->value === 'closed' ? 'selected' : '' }}>Closed</option>
                                         </select>
                                     </div>
                                     <div class="col-md-6 d-flex align-items-end">

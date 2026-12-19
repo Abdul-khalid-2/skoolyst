@@ -36,8 +36,9 @@
 <meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
 
 @if($isValidComparison)
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
@@ -45,7 +46,7 @@
         ['@type' => 'ListItem', 'position' => 2, 'name' => 'All Schools', 'item' => route('browseSchools.index')],
         ['@type' => 'ListItem', 'position' => 3, 'name' => 'Compare Schools', 'item' => $canonicalUrl],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endif
 @endpush

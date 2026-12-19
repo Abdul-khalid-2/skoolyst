@@ -7,7 +7,9 @@ use App\Models\AnnouncementComment;
 use App\Models\School;
 use App\Services\ImageWebpService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 
 class AnnouncementController extends Controller
@@ -53,10 +55,14 @@ class AnnouncementController extends Controller
 
     public function store(Request $request, ImageWebpService $imageWebp)
     {
+        $school = auth()->user()->school; // assuming relation exists
+
         $request->validate([
             'title' => 'required|string|max:255',
             'content' => 'required|string',
-            'branch_id' => 'nullable|exists:branches,id',
+            // [SK-SEC-009 | 2026-12-17] Branch usi school ki ho jis ka announcement hai
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $school->id)],
+            'status' => 'nullable|in:draft,published,archived',
             'feature_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'publish_at' => 'nullable|date',
             'expire_at' => 'nullable|date|after:publish_at',
@@ -64,10 +70,10 @@ class AnnouncementController extends Controller
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $school = auth()->user()->school; // assuming relation exists
         $folderName = \Str::slug($school->name) ?? 'school-' . $school->id;
 
-        $data = $request->except('feature_image');
+        // [SK-SEC-009 | 2026-12-17] except() ki jagah only(): school_id, view_count, uuid, slug request se set nahi ho sakte
+        $data = $request->only($this->allowedFields());
         $data['school_id'] = $school->id;
         $data['content'] = $this->sanitizeAnnouncementContent($request->content);
 
@@ -89,6 +95,9 @@ class AnnouncementController extends Controller
             ->where('uuid', $uuid)
             ->firstOrFail();
 
+        // [SK-SEC-009 | 2026-12-17] School-admin sirf apne school ka announcement dekh sakta hai
+        Gate::authorize('view', $announcement);
+
         // Increment view count
         // $announcement->incrementViewCount();
 
@@ -98,6 +107,10 @@ class AnnouncementController extends Controller
     public function edit($uuid)
     {
         $announcement = Announcement::where('uuid', $uuid)->firstOrFail();
+
+        // [SK-SEC-009 | 2026-12-17] School-admin sirf apne school ka announcement edit kar sakta hai
+        Gate::authorize('update', $announcement);
+
         $school = School::findOrFail(auth()->user()->school_id);
         $branches = $school->branches()->where('status', 'active')->get();
 
@@ -108,10 +121,15 @@ class AnnouncementController extends Controller
     {
         $announcement = Announcement::where('uuid', $uuid)->firstOrFail();
 
+        // [SK-SEC-009 | 2026-12-17] School-admin sirf apne school ka announcement badal sakta hai (validate se pehle)
+        Gate::authorize('update', $announcement);
+
         $request->validate([
             'title' => 'required|string|max:255',
             'content' => 'required|string',
-            'branch_id' => 'nullable|exists:branches,id',
+            // [SK-SEC-009 | 2026-12-17] Branch announcement ke school ki ho
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('school_id', $announcement->school_id)],
+            'status' => 'nullable|in:draft,published,archived',
             'feature_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'publish_at' => 'nullable|date',
             'expire_at' => 'nullable|date|after:publish_at',
@@ -119,10 +137,12 @@ class AnnouncementController extends Controller
             'meta_description' => 'nullable|string|max:500',
         ]);
 
-        $school = auth()->user()->school;
+        // [SK-SEC-009 | 2026-12-17] Folder announcement ke apne school ka; super-admin ke liye auth()->user()->school null hota hai
+        $school = $announcement->school;
         $folderName = \Str::slug($school->name) ?? 'school-' . $school->id;
 
-        $data = $request->except('feature_image');
+        // [SK-SEC-009 | 2026-12-17] except() ki jagah only(): school_id waghera request se badal nahi sakte
+        $data = $request->only($this->allowedFields());
         $data['content'] = $this->sanitizeAnnouncementContent($request->content);
 
         if ($request->hasFile('feature_image')) {
@@ -139,6 +159,12 @@ class AnnouncementController extends Controller
 
         return redirect()->route('announcements.index')
             ->with('success', 'Announcement updated successfully.');
+    }
+
+    // [SK-SEC-009 | 2026-12-17] Form se aane wali wahi fields jo save ho sakti hain
+    private function allowedFields(): array
+    {
+        return ['title', 'content', 'branch_id', 'status', 'publish_at', 'expire_at', 'meta_title', 'meta_description'];
     }
 
     /**
@@ -165,6 +191,9 @@ class AnnouncementController extends Controller
     public function destroy($uuid)
     {
         $announcement = Announcement::where('uuid', $uuid)->firstOrFail();
+
+        // [SK-SEC-009 | 2026-12-17] School-admin sirf apne school ka announcement delete kar sakta hai
+        Gate::authorize('delete', $announcement);
 
         // Was using 'public' disk but image was stored on 'website' disk
         if ($announcement->feature_image && Storage::disk('website')->exists($announcement->feature_image)) {

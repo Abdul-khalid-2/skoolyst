@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -8,11 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $driver = Schema::getConnection()->getDriverName();
-
-        if ($driver === 'mysql') {
-            DB::statement('ALTER TABLE branches MODIFY school_type VARCHAR(50) NULL');
-        }
+        // [SK-TEST-003 | 2026-12-16] sqlite par bhi enum CHECK hate, warna tests mein naye slugs insert nahi hote.
+        Schema::table('branches', function (Blueprint $table) {
+            $table->string('school_type', 50)->nullable()->change();
+        });
 
         $map = [
             'Co-Ed' => 'co-education',

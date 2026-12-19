@@ -12,7 +12,22 @@ class UpdateSchoolRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return auth()->check();
+        // [SK-SEC-005 | 2026-12-17] validation se pehle policy check
+        return $this->user()?->can('update', $this->resolveSchool()) ?? false;
+    }
+
+    // [SK-SEC-005 | 2026-12-17] status/visibility sirf super-admin badle; baqi ke liye purani value
+    protected function prepareForValidation(): void
+    {
+        if ($this->user()?->hasRole('super-admin')) {
+            return;
+        }
+
+        $school = $this->resolveSchool();
+        $this->merge([
+            'status' => $school->status?->value,
+            'visibility' => $school->visibility?->value,
+        ]);
     }
 
     public function rules(): array
@@ -65,7 +80,8 @@ class UpdateSchoolRequest extends FormRequest
             'status' => 'required|in:active,inactive',
             'visibility' => 'required|in:public,private',
             'publish_date' => 'nullable|date_format:Y-m-d',
-            'password' => 'nullable|string|min:8|confirmed',
+            // [SK-SEC-008 | 2026-12-17] Jis school ka admin user nahi, naya user banane ke liye password lazmi (pehle default123 ban jata tha)
+            'password' => [$school->user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'banner_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'banner_title' => 'nullable|string|max:255',
