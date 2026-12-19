@@ -76,19 +76,34 @@
                 ],
                 'query-input' => 'required name=search_term_string',
             ],
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => 'SKOOLYST Pakistan',
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => asset('assets/images/logo.png')
-                ],
-            ],
+            // [SK-SEO-009 | 2026-12-19] publisher ab neeche wale asli Organization node ka reference (pehle yahan adhoora Organization tha aur logo ka path 404 tha)
+            'publisher' => ['@id' => url('/') . '#organization'],
             'sameAs' => [
                 'https://www.facebook.com/skoolystpk',
                 'https://www.instagram.com/skoolystpk',
                 'https://twitter.com/skoolystpk'
             ]
+        ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+    </script>
+
+    {{-- [SK-SEO-009 | 2026-12-19] Organization node (har page par): naam, url, logo (asli header wala logo), zabaan, ilaqa. sameAs/contact/address jaan boojh kar nahi: Khalid se confirm hone par --}}
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            '@id' => url('/') . '#organization',
+            'name' => 'SKOOLYST Pakistan',
+            'alternateName' => 'SKOOLYST',
+            'url' => url('/'),
+            'logo' => [
+                '@type' => 'ImageObject',
+                'url' => asset('assets/assets/skoolyst_web_logo_3.png'),
+                'width' => 894,
+                'height' => 279,
+            ],
+            'description' => 'SKOOLYST Pakistan helps parents discover, compare, and connect with schools across Pakistan.',
+            'areaServed' => ['@type' => 'Country', 'name' => 'Pakistan'],
+            'availableLanguage' => ['English', 'Urdu'],
         ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
     </script>
 
@@ -233,6 +248,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
     
     {{-- [SK-CLEAN-002 | 2026-12-13] window.assetBaseUrl hata diya: sirf product-modal.js ke liye tha, ab koi use nahi karta. --}}
+    {{-- [SK-SEO-009 | 2026-12-19] WebMCP: in-browser AI agents ke liye `search_schools` tool (navigator.modelContext.registerTool) --}}
+    <script src="{{ asset('assets/js/webmcp.js') }}?v={{ filemtime(public_path('assets/js/webmcp.js')) }}" data-search-url="{{ route('search.schools') }}" defer></script>
     @stack('scripts')
 
     <script>

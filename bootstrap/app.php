@@ -22,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRoutes::class,
             \Mcamara\LaravelLocalization\Middleware\LaravelLocalizationViewPath::class,
             \App\Http\Middleware\SetNoindexRobotsForAuxiliaryUrls::class,
+            // [SK-SEO-009 | 2026-12-19] homepage par Link + Vary headers
+            \App\Http\Middleware\AddAgentDiscoveryHeaders::class,
         ]);
 
         $middleware->alias([

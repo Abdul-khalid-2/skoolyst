@@ -1,6 +1,8 @@
 <!-- ==================== HERO SECTION (compact) ==================== -->
 <section class="hero-section" id="home">
     <div class="hero-content">
+        {{-- [SK-SEO-009 | 2026-12-19] homepage par ek hi <h1> (pehle koi nahi tha); screen-reader/search engines ke liye, design nahi badla --}}
+        <h1 class="visually-hidden">Find &amp; Compare the Best Schools in Pakistan</h1>
         <picture>
             <source srcset="{{ asset('assets/assets/hero1.webp') }}" type="image/webp">
             <img class="hero-image" src="{{ asset('assets/assets/hero1.png') }}" alt="Find and compare the best schools in Pakistan with Skoolyst" width="612" height="408" fetchpriority="high" decoding="async">
