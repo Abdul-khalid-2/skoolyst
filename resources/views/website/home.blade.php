@@ -31,20 +31,14 @@
     <!-- Schema.org JSON-LD -->
     <script type="application/ld+json">
     @php
+        // [SK-SEO-009 | 2026-12-19] ab @graph: WebPage + top-level ItemList + (layout wala) Organization ka reference; logo ka ghalat path (404) bhi theek
         $jsonLd = [
-            '@context' => 'https://schema.org',
             '@type' => 'WebPage',
+            '@id' => url('/') . '#webpage',
+            'url' => url('/'),
             'name' => 'Find Best Schools in Pakistan',
             'description' => 'Search and compare top schools in Pakistan by location, curriculum, and reviews.',
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => 'SKOOLYST',
-                'url' => url('/'),
-                'logo' => [
-                    '@type' => 'ImageObject',
-                    'url' => asset('assets/images/logo.png')
-                ],
-            ],
+            'publisher' => ['@id' => url('/') . '#organization'],
             'mainEntity' => [
                 '@type' => 'ItemList',
                 'itemListElement' => []
@@ -69,8 +63,12 @@
                 ];
             }
         }
+        // [SK-SEO-009 | 2026-12-19] ItemList ko alag node banao, WebPage us ka @id se reference de
+        $itemList = ['@id' => url('/') . '#schools'] + $jsonLd['mainEntity'];
+        $jsonLd['mainEntity'] = ['@id' => url('/') . '#schools'];
+        $jsonLdGraph = ['@context' => 'https://schema.org', '@graph' => [$jsonLd, $itemList]];
     @endphp
-    {!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}
+    {!! json_encode($jsonLdGraph, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}
     </script>
 @endpush
 
