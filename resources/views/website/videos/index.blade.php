@@ -134,8 +134,9 @@
 <link rel="next" href="{{ $videos->nextPageUrl() }}">
 @endif
 
-<script type="application/ld+json">{!! json_encode($collectionSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($collectionSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($breadcrumbSchema) !!}</script>
 @endpush
 
 @section('content')

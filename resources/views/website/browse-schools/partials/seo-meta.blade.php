@@ -281,11 +281,12 @@
 <link rel="next" href="{{ $schools->nextPageUrl() }}">
 @endif
 
-<script type="application/ld+json">{!! json_encode($organizationSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($webPageSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($collectionSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-<script type="application/ld+json">{!! json_encode($faqSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($organizationSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($webPageSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($collectionSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($breadcrumbSchema) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode($faqSchema) !!}</script>
 @if (! empty($schoolEntities))
-<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@graph' => $schoolEntities], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! \App\Support\JsonLd::encode(['@context' => 'https://schema.org', '@graph' => $schoolEntities]) !!}</script>
 @endif

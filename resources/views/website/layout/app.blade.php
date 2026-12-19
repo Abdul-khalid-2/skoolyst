@@ -61,8 +61,9 @@
     @if($hreflangUr)<link rel="alternate" hreflang="ur" href="{{ $hreflangUr }}">@endif
     @if($hreflangEn)<link rel="alternate" hreflang="x-default" href="{{ $hreflangEn }}">@endif
 
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
     <script type="application/ld+json">
-        {!! json_encode([
+        {!! \App\Support\JsonLd::encode([
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
             'name' => 'SKOOLYST Pakistan',
@@ -83,12 +84,12 @@
                 'https://www.instagram.com/skoolystpk',
                 'https://twitter.com/skoolystpk'
             ]
-        ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+        ]) !!}
     </script>
 
     {{-- [SK-SEO-009 | 2026-12-19] Organization node (har page par): naam, url, logo (asli header wala logo), zabaan, ilaqa. sameAs/contact/address jaan boojh kar nahi: Khalid se confirm hone par --}}
     <script type="application/ld+json">
-        {!! json_encode([
+        {!! \App\Support\JsonLd::encode([
             '@context' => 'https://schema.org',
             '@type' => 'Organization',
             '@id' => url('/') . '#organization',
@@ -121,7 +122,7 @@
                 'areaServed' => 'PK',
                 'availableLanguage' => ['English', 'Urdu'],
             ],
-        ], JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT) !!}
+        ]) !!}
     </script>
 
 

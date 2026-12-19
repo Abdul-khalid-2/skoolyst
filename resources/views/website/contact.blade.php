@@ -23,8 +23,9 @@
 <meta name="twitter:description" content="Contact Skoolyst for questions, feedback, school listings, partnerships, and support related to our education platform.">
 <meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
 
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'ContactPage',
     'name' => 'Contact Skoolyst',
@@ -43,7 +44,7 @@
             'addressCountry' => 'PK',
         ],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 
