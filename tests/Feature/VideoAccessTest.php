@@ -49,7 +49,8 @@ beforeEach(function () {
 
     $this->payload = fn (array $extra = []) => array_merge([
         'title' => 'Naya Title',
-        'embed_video_link' => '<iframe src="https://example.com/new"></iframe>',
+        // [SK-SEC-020b | 2026-12-19] Validation ab sirf YouTube iframe maanti hai
+        'embed_video_link' => '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>',
         'status' => 'published',
     ], $extra);
 });
