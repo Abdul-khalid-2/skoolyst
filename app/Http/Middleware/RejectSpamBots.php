@@ -17,6 +17,11 @@ class RejectSpamBots
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // [SK-SEC-016 | 2026-12-19] Login shuda user accountable hai (aur uske JSON reply/review requests mein form token nahi hota); bot check sirf guest par.
+        if ($request->user()) {
+            return $next($request);
+        }
+
         $honeypot = config('spam.honeypot_field');
         $timeField = config('spam.time_field');
 
@@ -27,6 +32,11 @@ class RejectSpamBots
                 'path' => $request->path(),
                 'ua' => substr((string) $request->userAgent(), 0, 120),
             ]);
+
+            // [SK-SEC-016 | 2026-12-19] AJAX form ko bhi jhoota success do taake bot adapt na kare.
+            if ($request->expectsJson()) {
+                return response()->json(['success' => true, 'message' => 'Thank you.']);
+            }
 
             return redirect()->route('website.home');
         }
@@ -45,6 +55,15 @@ class RejectSpamBots
                 'path' => $request->path(),
                 'token_ok' => (bool) $renderedAt,
             ]);
+
+            // [SK-SEC-016 | 2026-12-19] AJAX forms (testimonial, contact) ko redirect nahi, 422 JSON chahiye.
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please wait a moment and submit the form again.',
+                    'errors' => ['spam' => ['Please wait a moment and submit the form again.']],
+                ], 422);
+            }
 
             return back()
                 ->withInput($request->except(['password', 'password_confirmation', 'admin_password', 'admin_password_confirmation']))

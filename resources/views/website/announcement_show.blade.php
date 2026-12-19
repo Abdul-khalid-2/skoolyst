@@ -119,6 +119,8 @@
                             </h4>
                             <form action="{{ route('announcements.comments.store', $announcement->uuid) }}" method="POST">
                                 @csrf
+                                {{-- [SK-SEC-016 | 2026-12-19] bot-guard (honeypot + time trap) --}}
+                                <x-spam-guard />
                                 
                                 @if(!auth()->check())
                                     <div class="row">
