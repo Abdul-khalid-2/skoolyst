@@ -221,10 +221,15 @@ Route::group([
     // Central email API (ads.skoolyst.com) — TEMPORARY debug route.
     Route::get('/email-debug', [EmailController::class, 'debug'])->name('email.debug'); // TODO: remove after testing
 
-    Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])->name('website.school.reviews.store');
+    // [SK-SEC-016 | 2026-12-19] public form par throttle + spam guard (neeche ke 5 routes)
+    Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('website.school.reviews.store');
 
 
-    Route::post('/contact-inquiry', [ContactInquiryController::class, 'store'])->name('contact.inquiry.store');
+    Route::post('/contact-inquiry', [ContactInquiryController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('contact.inquiry.store');
 
     Route::middleware(['auth', 'verified', 'role:super-admin|school-admin'])->group(function () {
 
@@ -286,7 +291,9 @@ Route::group([
     });
 
     Route::get('/announcement/{announcement}', [WebsiteAnnouncementController::class, 'show'])->name('website.announcements.show');
-    Route::post('announcements/{uuid}/comments', [WebsiteAnnouncementController::class, 'storeComment'])->name('announcements.comments.store');
+    Route::post('announcements/{uuid}/comments', [WebsiteAnnouncementController::class, 'storeComment'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('announcements.comments.store');
 
     // Route::post('announcements/{uuid}/comments', [AnnouncementController::class, 'storeComment'])
     //     ->name('announcements.comments.store');
@@ -311,7 +318,9 @@ Route::group([
         ->name('website.videos.watch-time');
 
     // Comments
-    Route::post('videos/{video}/comments', [VideoWebsiteController::class, 'storeComment'])->name('website.videos.comments.store');
+    Route::post('videos/{video}/comments', [VideoWebsiteController::class, 'storeComment'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('website.videos.comments.store');
     // GET fallback so search-engine crawlers hitting this POST-only action URL get a
     // 302 redirect instead of a 405/500 (the source of "Blocked due to other 4xx/5xx"
     // entries in Google Search Console).
@@ -321,7 +330,9 @@ Route::group([
 
 
 
-    Route::post('/testimonials', [TestimonialController::class, 'store'])->name('testimonials.store');
+    Route::post('/testimonials', [TestimonialController::class, 'store'])
+        ->middleware(['throttle:5,10', \App\Http\Middleware\RejectSpamBots::class])
+        ->name('testimonials.store');
     Route::get('/testimonials', [TestimonialController::class, 'index'])->name('testimonials.index');
 
 

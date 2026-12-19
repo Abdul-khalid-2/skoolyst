@@ -294,6 +294,8 @@
                         <div class="card-body">
                             <form id="commentForm" action="{{ route('website.videos.comments.store', $video) }}" method="POST">
                                 @csrf
+                                {{-- [SK-SEC-016 | 2026-12-19] bot-guard (honeypot + time trap) --}}
+                                <x-spam-guard />
                                 <input type="hidden" name="parent_id" id="parent_id" value="">
                                 
                                 <div class="form-group mb-3">

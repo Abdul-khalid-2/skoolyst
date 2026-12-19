@@ -59,6 +59,8 @@
             <div class="testimonial-form-card w-100">
                 <form id="testimonialForm" class="testimonial-form" data-submit-url="{{ route('testimonials.store') }}">
                     @csrf
+                    {{-- [SK-SEC-016 | 2026-12-19] bot-guard (honeypot + time trap) --}}
+                    <x-spam-guard />
 
                     <div class="row g-3">
                         <div class="col-12 col-sm-6">
