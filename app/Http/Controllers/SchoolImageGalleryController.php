@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ActiveStatus;
+use App\Models\School;
 use App\Models\SchoolImageGallery;
 use App\Services\ImageWebpService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -13,9 +16,13 @@ class SchoolImageGalleryController extends Controller
 {
     public function index(Request $request)
     {
-        $schoolId = $request->get('school_id');
+        $request->validate(['school_id' => 'required|exists:schools,id']);
 
-        $images = SchoolImageGallery::where('school_id', $schoolId)
+        // [SK-SEC-013 | 2026-12-19] School-admin sirf apne school ki images dekh sakta hai (SchoolPolicy)
+        $school = School::findOrFail($request->school_id);
+        Gate::authorize('update', $school);
+
+        $images = SchoolImageGallery::where('school_id', $school->id)
             ->where('status', ActiveStatus::Active)
             ->latest()
             ->get();
@@ -28,24 +35,20 @@ class SchoolImageGalleryController extends Controller
 
     public function store(Request $request, ImageWebpService $imageWebp)
     {
+        // [SK-SEC-013 | 2026-12-19] try/catch se PEHLE: doosre school ya null school_id par 403 (pehle null par findOrFail 500 deta tha)
+        $request->validate(['school_id' => 'required|exists:schools,id']);
+        $school = School::findOrFail($request->school_id);
+        Gate::authorize('update', $school);
+
         $request->validate([
-            'school_id' => 'required|exists:schools,id',
             'image_name' => 'required|string|max:255',
             'image_file' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:2048'
         ]);
 
         try {
-
-            if (auth()->user()->hasRole('school-admin')) {
-                $schoolId = auth()->user()->school_id;
-            } else {
-                $schoolId = $request->school_id;
-            }
-            // $schoolId = $request->school_id;
+            $schoolId = $school->id;
             $imageFile = $request->file('image_file');
 
-            // Get school to create folder name
-            $school = \App\Models\School::findOrFail($schoolId);
             $folderName = Str::slug($school->name, '-');
 
             $imagePath = $imageWebp->putUploadedAsWebp('website', "school/{$folderName}/gallery", $imageFile);
@@ -68,9 +71,12 @@ class SchoolImageGalleryController extends Controller
             ]);
         } catch (\Exception $e) {
 
+            // [SK-SEC-013 | 2026-12-19] Exception ka matn user ko nahi dikhana, sirf log mein
+            Log::error('SchoolImageGallery store failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to upload image: ' . $e->getMessage()
+                'message' => 'Failed to upload image'
             ], 500);
         }
     }
@@ -78,6 +84,9 @@ class SchoolImageGalleryController extends Controller
 
     public function show(SchoolImageGallery $schoolImageGallery)
     {
+        // [SK-SEC-013 | 2026-12-19] Policy
+        Gate::authorize('view', $schoolImageGallery);
+
         return response()->json([
             'success' => true,
             'image' => $schoolImageGallery
@@ -86,6 +95,9 @@ class SchoolImageGalleryController extends Controller
 
     public function update(Request $request, SchoolImageGallery $schoolImageGallery)
     {
+        // [SK-SEC-013 | 2026-12-19] Policy, validate se pehle
+        Gate::authorize('update', $schoolImageGallery);
+
         $request->validate([
             'image_name' => 'required|string|max:255',
             'status' => 'required|in:active,inactive'
@@ -108,15 +120,20 @@ class SchoolImageGalleryController extends Controller
             ]);
         } catch (\Exception $e) {
 
+            Log::error('SchoolImageGallery update failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update image: ' . $e->getMessage()
+                'message' => 'Failed to update image'
             ], 500);
         }
     }
 
     public function destroy(SchoolImageGallery $schoolImageGallery)
     {
+        // [SK-SEC-013 | 2026-12-19] Policy, try/catch se pehle (403 ke liye)
+        Gate::authorize('delete', $schoolImageGallery);
+
         try {
 
 
@@ -141,9 +158,11 @@ class SchoolImageGalleryController extends Controller
             ]);
         } catch (\Exception $e) {
 
+            Log::error('SchoolImageGallery destroy failed', ['error' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to delete image: ' . $e->getMessage()
+                'message' => 'Failed to delete image'
             ], 500);
         }
     }
