@@ -218,8 +218,9 @@
                                             </div>
                                         </div>
                                         <div class="text-end">
-                                            <span class="badge bg-{{ $inquiry->status === 'new' ? 'danger' : 'secondary' }} badge-sm">
-                                                {{ ucfirst($inquiry->status) }}
+                                            {{-- [SK-SEC-015 | 2026-12-19] status enum hai: `ucfirst($inquiry->status)` par TypeError (500) aata tha, ab `->value` --}}
+                                            <span class="badge bg-{{ $inquiry->status->value === 'new' ? 'danger' : 'secondary' }} badge-sm">
+                                                {{ ucfirst($inquiry->status->value) }}
                                             </span>
                                             <div class="text-muted small">
                                                 {{ $inquiry->created_at->diffForHumans() }}
