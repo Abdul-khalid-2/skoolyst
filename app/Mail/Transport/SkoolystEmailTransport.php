@@ -17,7 +17,7 @@ use Symfony\Component\Mime\MessageConverter;
  *
  * Registered as the "skoolyst" mailer — see config/mail.php and
  * AppServiceProvider::boot(). Activate it by setting MAIL_MAILER=skoolyst
- * in .env, but only AFTER confirming /email-debug works (see EmailController).
+ * in .env, but only after confirming the API key works with a real test email.
  *
  * IMPORTANT LIMITATION: the API only accepts one plain-text body — no HTML,
  * no attachments, one address per call. This transport strips HTML down to
