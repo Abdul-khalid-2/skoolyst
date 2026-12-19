@@ -129,8 +129,9 @@
 <meta name="twitter:title" content="Building a Connected School Community | SKOOLYST Insights">
 <meta name="twitter:description" content="How Skoolyst bridges the gap between schools, parents and students in Pakistan through transparency and communication.">
 <meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'Article',
     'headline' => 'Building a Connected School Community',
@@ -144,10 +145,10 @@
         'logo' => ['@type' => 'ImageObject', 'url' => asset('assets/images/logo.png')],
     ],
     'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => url()->current()],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
@@ -155,7 +156,7 @@
         ['@type' => 'ListItem', 'position' => 2, 'name' => 'Insights', 'item' => url('/about') . '#blog'],
         ['@type' => 'ListItem', 'position' => 3, 'name' => 'Building a Connected School Community', 'item' => url()->current()],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 

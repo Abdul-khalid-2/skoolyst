@@ -26,8 +26,9 @@
 <meta name="twitter:description" content="{{ $announcementDescription }}">
 <meta name="twitter:image" content="{{ $announcementOgImage }}">
 
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'NewsArticle',
     'headline' => $announcement->title,
@@ -41,10 +42,10 @@
         'name' => $announcement->school->localized('name'),
         'url' => route('browseSchools.show', $announcement->school->slug ?? $announcement->school->uuid),
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'BreadcrumbList',
     'itemListElement' => [
@@ -52,7 +53,7 @@
         ['@type' => 'ListItem', 'position' => 2, 'name' => $announcement->school->localized('name'), 'item' => route('browseSchools.show', $announcement->school->slug ?? $announcement->school->uuid)],
         ['@type' => 'ListItem', 'position' => 3, 'name' => $announcement->title, 'item' => $announcementCanonical],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 

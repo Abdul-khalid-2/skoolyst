@@ -499,8 +499,9 @@
 <meta name="twitter:title" content="About SKOOLYST — Pakistan's School Discovery & Comparison Platform">
 <meta name="twitter:description" content="Pakistan's leading platform to discover, compare and connect with the best schools.">
 <meta name="twitter:image" content="{{ asset('assets/assets/hero1.png') }}">
+{{-- [SK-SEC-018 | 2026-12-19] JSON-LD ab JsonLd::encode se (JSON_HEX_TAG): value mein `</script>` aaye to bhi script se bahar nahi nikalta --}}
 <script type="application/ld+json">
-{!! json_encode([
+{!! \App\Support\JsonLd::encode([
     '@context' => 'https://schema.org',
     '@type' => 'AboutPage',
     'name' => 'About SKOOLYST',
@@ -518,7 +519,7 @@
             'https://twitter.com/skoolystpk',
         ],
     ],
-], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+]) !!}
 </script>
 @endpush
 
