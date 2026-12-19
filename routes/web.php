@@ -5,7 +5,6 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\DashboardControlle;
-use App\Http\Controllers\EmailController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\OAuthClientController;
 use App\Http\Controllers\OAuthController;
@@ -214,12 +213,9 @@ Route::group([
     Route::get('/event_list/{id}', [AdvertisementPageController::class, 'index'])->name('advertisement_pages.index');
     Route::get('/page-view/{slug}/{page_uuid}', [AdvertisementPageController::class, 'show'])->name('advertisement_pages.show');
 
-    // Central ad engine (ads.skoolyst.com) — click redirect + TEMPORARY debug route.
+    // Central ad engine (ads.skoolyst.com) — click redirect.
+    // [SK-SEC-017 | 2026-12-19] /ads-debug aur /email-debug (temporary debug routes) hata diye gaye.
     Route::get('/ads/click/{placement}', [AdController::class, 'click'])->name('ads.click');
-    Route::get('/ads-debug/{placement}', [AdController::class, 'debug'])->name('ads.debug'); // TODO: remove after testing
-
-    // Central email API (ads.skoolyst.com) — TEMPORARY debug route.
-    Route::get('/email-debug', [EmailController::class, 'debug'])->name('email.debug'); // TODO: remove after testing
 
     // [SK-SEC-016 | 2026-12-19] public form par throttle + spam guard (neeche ke 5 routes)
     Route::post('/schools/{school}/reviews', [ReviewController::class, 'store'])
