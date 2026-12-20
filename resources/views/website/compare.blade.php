@@ -71,9 +71,14 @@
                 Compare Schools in Pakistan
             @endif
         </h1>
-        <p class="compare-intro">Select two or more schools below to compare curriculum, fees, ownership, facilities and parent reviews side by side.</p>
+        <p class="compare-intro">Select two to {{ $maxSchools }} schools below to compare curriculum, fees, ownership, facilities and parent reviews side by side.</p>
 
-        <form method="GET" action="{{ route('compare.index') }}" class="compare-selector-form">
+        {{-- [SK-FEAT-001 | 2026-12-20] 4 se zyada schools ka URL (server ne 422 diya): saaf message, comparison nahi --}}
+        @if($tooManySchools)
+        <p class="compare-error-note" role="alert">You can compare at most {{ $maxSchools }} schools at a time. Please pick up to {{ $maxSchools }} schools below.</p>
+        @endif
+
+        <form method="GET" action="{{ route('compare.index') }}" class="compare-selector-form" data-max-schools="{{ $maxSchools }}">
             <div class="compare-selector-grid">
                 @foreach($allSchools as $school)
                     <label class="compare-selector-item">
@@ -88,6 +93,8 @@
                 @endforeach
             </div>
             <input type="hidden" name="schools" id="compareSchoolsField" value="">
+            {{-- [SK-FEAT-001 | 2026-12-20] kitne schools chune gaye (JS bharta hai) --}}
+            <p class="compare-selected-count" id="compareSelectedCount" aria-live="polite">0 of {{ $maxSchools }} selected</p>
             <button type="submit" class="compare-submit-btn">Compare Selected Schools</button>
         </form>
 
@@ -179,15 +186,41 @@
 
 @push('scripts')
 <script>
-    document.querySelector('.compare-selector-form')?.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var checked = Array.from(this.querySelectorAll('input[name="schools_input[]"]:checked')).map(el => el.value);
-        if (checked.length < 2) {
-            alert('Please select at least two schools to compare.');
-            return;
+    {{-- [SK-FEAT-001 | 2026-12-20] 4 chunne ke baad baqi checkbox disable; counter dikhana --}}
+    (function () {
+        var form = document.querySelector('.compare-selector-form');
+        if (!form) { return; }
+        var max = parseInt(form.dataset.maxSchools, 10) || 4;
+        var boxes = Array.from(form.querySelectorAll('input[name="schools_input[]"]'));
+        var counter = document.getElementById('compareSelectedCount');
+
+        function refresh() {
+            var checked = boxes.filter(function (el) { return el.checked; }).length;
+            boxes.forEach(function (el) {
+                var lock = !el.checked && checked >= max;
+                el.disabled = lock;
+                el.closest('.compare-selector-item').classList.toggle('is-disabled', lock);
+            });
+            if (counter) { counter.textContent = checked + ' of ' + max + ' selected'; }
         }
-        document.getElementById('compareSchoolsField').value = checked.join(',');
-        window.location.href = "{{ route('compare.index') }}" + "?schools=" + encodeURIComponent(checked.join(','));
-    });
+
+        boxes.forEach(function (el) { el.addEventListener('change', refresh); });
+        refresh();
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var checked = boxes.filter(function (el) { return el.checked; }).map(function (el) { return el.value; });
+            if (checked.length < 2) {
+                alert('Please select at least two schools to compare.');
+                return;
+            }
+            if (checked.length > max) {
+                alert('You can compare at most ' + max + ' schools at a time.');
+                return;
+            }
+            document.getElementById('compareSchoolsField').value = checked.join(',');
+            window.location.href = "{{ route('compare.index') }}" + "?schools=" + encodeURIComponent(checked.join(','));
+        });
+    })();
 </script>
 @endpush
