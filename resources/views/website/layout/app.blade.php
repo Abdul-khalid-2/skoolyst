@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- [SK-FEAT-002 | 2026-12-20] WhatsApp click count ke liye RejectSpamBots ka time-trap token (whatsapp-click.js bhejta hai) --}}
+    <meta name="spam-token" content="{{ encrypt(now()->timestamp) }}" data-field="{{ config('spam.time_field') }}">
 
     {{-- Resource hints: start the connection to third-party origins as early as
          possible (DNS + TCP + TLS), in parallel with HTML parsing, so the actual
@@ -268,6 +270,8 @@
     {{-- [SK-CLEAN-002 | 2026-12-13] window.assetBaseUrl hata diya: sirf product-modal.js ke liye tha, ab koi use nahi karta. --}}
     {{-- [SK-SEO-009 | 2026-12-19] WebMCP: in-browser AI agents ke liye `search_schools` tool (navigator.modelContext.registerTool) --}}
     <script src="{{ asset('assets/js/webmcp.js') }}?v={{ filemtime(public_path('assets/js/webmcp.js')) }}" data-search-url="{{ route('search.schools') }}" defer></script>
+    {{-- [SK-FEAT-002 | 2026-12-20] school ke WhatsApp button ka click count --}}
+    <script src="{{ asset('assets/js/whatsapp-click.js') }}?v={{ filemtime(public_path('assets/js/whatsapp-click.js')) }}" defer></script>
     @stack('scripts')
 
     <script>
