@@ -87,7 +87,8 @@
                                 <i class="fas fa-eye"></i> View Full Profile
                             </a>
                             @if(!empty($school['whatsapp_url']))
-                            <a href="{{ $school['whatsapp_url'] }}" class="btn btn-success btn-sm w-100 mt-2" target="_blank" rel="noopener">
+                            {{-- [SK-FEAT-002 | 2026-12-20] data-whatsapp-click-url: click ginne ke liye --}}
+                            <a href="{{ $school['whatsapp_url'] }}" data-whatsapp-click-url="{{ route('whatsapp.click', $school['slug']) }}" class="btn btn-success btn-sm w-100 mt-2" target="_blank" rel="noopener">
                                 <i class="fab fa-whatsapp"></i> Chat on WhatsApp
                             </a>
                             @endif

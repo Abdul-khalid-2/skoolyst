@@ -11,7 +11,8 @@
             @if($school->whatsappUrl())
                 <div class="contact-item">
                     <i class="fab fa-whatsapp text-success"></i>
-                    <a href="{{ $school->whatsappUrl() }}" target="_blank" rel="noopener">Chat on WhatsApp</a>
+                    {{-- [SK-FEAT-002 | 2026-12-20] data-whatsapp-click-url: click ginne ke liye --}}
+                    <a href="{{ $school->whatsappUrl() }}" data-whatsapp-click-url="{{ route('whatsapp.click', $school->slug) }}" target="_blank" rel="noopener">Chat on WhatsApp</a>
                 </div>
             @endif
             @if($school->email)

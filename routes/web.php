@@ -22,6 +22,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\Website\AboutController;
 use App\Http\Controllers\Website\BrowseSchoolController;
 use App\Http\Controllers\Website\CompareController;
+use App\Http\Controllers\Website\WhatsAppClickController;
 use App\Http\Controllers\Website\HomeController;
 use App\Http\Controllers\Website\HomeControllere;
 use App\Http\Controllers\Website\ReviewController;
@@ -164,6 +165,11 @@ Route::group([
     Route::get('/browse/schools/search', [BrowseSchoolController::class, 'search'])->name('browseSchools.search');
     Route::get('/school/profile/{slug}', [BrowseSchoolController::class, 'show'])->name('browseSchools.show')
         ->where('slug', '[a-zA-Z0-9\-]+');
+    // [SK-FEAT-002 | 2026-12-20] school ke WhatsApp button ka click count: throttle + RejectSpamBots (form_token time-trap, JS meta se bhejta hai)
+    Route::post('/school/profile/{slug}/whatsapp-click', [WhatsAppClickController::class, 'store'])
+        ->middleware(['throttle:30,1', \App\Http\Middleware\RejectSpamBots::class])
+        ->where('slug', '[a-zA-Z0-9\-]+')
+        ->name('whatsapp.click');
     // Legacy UUID redirect — keeps old links working with a 301
     Route::get('/school/profile/{uuid}', [BrowseSchoolController::class, 'redirectFromUuid'])
         ->where('uuid', '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
