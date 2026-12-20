@@ -82,3 +82,24 @@
 .compare-empty-note {
     color: #6c757d;
 }
+
+/* [SK-FEAT-001 | 2026-12-20] 4 schools chunne ke baad baqi checkbox disable, counter aur error message */
+.compare-selector-item.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.compare-selected-count {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 0.75rem;
+}
+
+.compare-error-note {
+    background: #fff3cd;
+    border: 1px solid #ffe69c;
+    color: #664d03;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}

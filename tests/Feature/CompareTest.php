@@ -66,3 +66,46 @@ test('compare page works for schools with class wise fee structure', function ()
 
     $this->get(route('compare.index', ['schools' => "{$a->uuid},{$b->uuid}"]))->assertOk();
 });
+
+// [SK-FEAT-001 | 2026-12-20] compare mein max 4 schools: 4 theek, 5 par server error (422), UI mein limit ka nishan
+
+test('compare page allows exactly four schools', function () {
+    $uuids = collect(range(1, 4))->map(fn ($i) => compareSchool(['name' => "School {$i}"])->uuid);
+
+    $this->get(route('compare.index', ['schools' => $uuids->implode(',')]))
+        ->assertOk()
+        ->assertSee('School 1')
+        ->assertSee('School 4');
+});
+
+test('compare page rejects five schools with 422 and shows no comparison table', function () {
+    $uuids = collect(range(1, 5))->map(fn ($i) => compareSchool(['name' => "School {$i}"])->uuid);
+
+    $this->get(route('compare.index', ['schools' => $uuids->implode(',')]))
+        ->assertStatus(422)
+        ->assertSee('at most 4 schools')
+        ->assertDontSee('compare-table', false)
+        ->assertDontSee('Compare School 1 vs');
+});
+
+test('compare page counts the same school repeated only once', function () {
+    $uuids = collect(range(1, 4))->map(fn ($i) => compareSchool(['name' => "School {$i}"])->uuid);
+    $withRepeats = $uuids->concat($uuids)->implode(',');
+
+    $this->get(route('compare.index', ['schools' => $withRepeats]))->assertOk();
+});
+
+test('compare page rejects many fake uuids before touching the database for schools', function () {
+    $fake = collect(range(1, 50))->map(fn ($i) => "fake-{$i}")->implode(',');
+
+    $this->get(route('compare.index', ['schools' => $fake]))->assertStatus(422);
+});
+
+test('compare form tells the browser the limit so extra checkboxes can be disabled', function () {
+    compareSchool(['name' => 'School A']);
+
+    $this->get(route('compare.index'))
+        ->assertOk()
+        ->assertSee('data-max-schools="4"', false)
+        ->assertSee('0 of 4 selected');
+});
