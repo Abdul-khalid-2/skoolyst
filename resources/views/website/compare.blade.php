@@ -93,23 +93,31 @@
                 @endforeach
             </div>
             <input type="hidden" name="schools" id="compareSchoolsField" value="">
-            {{-- [SK-FEAT-001 | 2026-12-20] kitne schools chune gaye (JS bharta hai) --}}
-            <p class="compare-selected-count" id="compareSelectedCount" aria-live="polite">0 of {{ $maxSchools }} selected</p>
-            <button type="submit" class="compare-submit-btn">Compare Selected Schools</button>
+            {{-- [SK-UI-001 | 2026-12-20] browser ke alert() ki jagah page par message (JS dikhata hai) --}}
+            <p class="compare-error-note" id="compareClientError" role="alert" hidden></p>
+            {{-- [SK-FEAT-001 | 2026-12-20] kitne schools chune gaye (JS bharta hai); [SK-UI-001] counter aur button ek row mein --}}
+            <div class="compare-selector-footer">
+                <p class="compare-selected-count" id="compareSelectedCount" aria-live="polite">0 of {{ $maxSchools }} selected</p>
+                <button type="submit" class="compare-submit-btn">Compare Selected Schools</button>
+            </div>
         </form>
 
         @if($isValidComparison)
         <div class="compare-table-wrapper">
             <table class="compare-table">
-                <tbody>
-                    <tr class="compare-row-header">
-                        <th scope="row">School</th>
+                {{-- [SK-UI-001 | 2026-12-20] school ke naam ab <thead> mein column headers (accessibility + mobile par pehla column sath chipka) --}}
+                <caption class="visually-hidden">Side-by-side comparison of the selected schools</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">School</th>
                         @foreach($selectedSchools as $school)
-                            <td>
+                            <th scope="col">
                                 <a href="{{ route('browseSchools.show', $school->slug ?? $school->uuid) }}">{{ $school->localized('name') }}</a>
-                            </td>
+                            </th>
                         @endforeach
                     </tr>
+                </thead>
+                <tbody>
                     <tr>
                         <th scope="row">City</th>
                         @foreach($selectedSchools as $school)
@@ -186,22 +194,32 @@
 
 @push('scripts')
 <script>
-    {{-- [SK-FEAT-001 | 2026-12-20] 4 chunne ke baad baqi checkbox disable; counter dikhana --}}
+    {{-- [SK-FEAT-001 | 2026-12-20] 4 chunne ke baad baqi checkbox disable; counter. [SK-UI-001] chuna hua school highlight, alert() ki jagah inline message --}}
     (function () {
         var form = document.querySelector('.compare-selector-form');
         if (!form) { return; }
         var max = parseInt(form.dataset.maxSchools, 10) || 4;
         var boxes = Array.from(form.querySelectorAll('input[name="schools_input[]"]'));
         var counter = document.getElementById('compareSelectedCount');
+        var errorBox = document.getElementById('compareClientError');
+
+        function showError(msg) {
+            if (!errorBox) { return; }
+            errorBox.textContent = msg;
+            errorBox.hidden = false;
+        }
 
         function refresh() {
             var checked = boxes.filter(function (el) { return el.checked; }).length;
             boxes.forEach(function (el) {
                 var lock = !el.checked && checked >= max;
+                var item = el.closest('.compare-selector-item');
                 el.disabled = lock;
-                el.closest('.compare-selector-item').classList.toggle('is-disabled', lock);
+                item.classList.toggle('is-disabled', lock);
+                item.classList.toggle('is-checked', el.checked);
             });
             if (counter) { counter.textContent = checked + ' of ' + max + ' selected'; }
+            if (errorBox) { errorBox.hidden = true; }
         }
 
         boxes.forEach(function (el) { el.addEventListener('change', refresh); });
@@ -211,11 +229,11 @@
             e.preventDefault();
             var checked = boxes.filter(function (el) { return el.checked; }).map(function (el) { return el.value; });
             if (checked.length < 2) {
-                alert('Please select at least two schools to compare.');
+                showError('Please select at least two schools to compare.');
                 return;
             }
             if (checked.length > max) {
-                alert('You can compare at most ' + max + ' schools at a time.');
+                showError('You can compare at most ' + max + ' schools at a time.');
                 return;
             }
             document.getElementById('compareSchoolsField').value = checked.join(',');

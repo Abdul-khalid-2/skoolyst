@@ -109,3 +109,37 @@ test('compare form tells the browser the limit so extra checkboxes can be disabl
         ->assertSee('data-max-schools="4"', false)
         ->assertSee('0 of 4 selected');
 });
+
+// [SK-UI-001 | 2026-12-20] /compare ka UI: table headers, inline error (alert() nahi), breadcrumb CSS, site ka rang
+
+test('compare table has column headers with the school names and a caption', function () {
+    $a = compareSchool(['name' => 'School A']);
+    $b = compareSchool(['name' => 'School B']);
+
+    $html = $this->get(route('compare.index', ['schools' => "{$a->uuid},{$b->uuid}"]))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)->toContain('<thead>')
+        ->and(substr_count($html, 'scope="col"'))->toBe(3)
+        ->and($html)->toContain('Side-by-side comparison of the selected schools');
+});
+
+test('compare form has an inline error box and the script does not use alert', function () {
+    compareSchool(['name' => 'School A']);
+
+    $html = $this->get(route('compare.index'))->assertOk()->getContent();
+
+    expect($html)->toContain('id="compareClientError"')
+        ->and($html)->toContain('compare-selector-footer')
+        ->and($html)->not->toContain('alert(');
+});
+
+test('compare css styles its own breadcrumb and uses the site primary colour not bootstrap blue', function () {
+    $css = file_get_contents(public_path('assets/css/compare.css'));
+
+    expect($css)->toContain('.school-profile-breadcrumb .breadcrumb-list')
+        ->and($css)->toContain('var(--color-primary')
+        ->and($css)->not->toContain('#0d6efd')
+        ->and($css)->toContain('position: sticky');
+});
