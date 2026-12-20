@@ -26,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\AddAgentDiscoveryHeaders::class,
         ]);
 
+        // [SK-SEC-021 | 2026-12-20] Halki CSP global: web group mein hoti to 404 aur auth-redirect par na lagti (auth middleware pehle chalta hai)
+        $middleware->append(\App\Http\Middleware\AddContentSecurityPolicy::class);
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
