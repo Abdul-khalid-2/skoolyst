@@ -33,7 +33,8 @@
         @endif
         <div class="flex-grow-1">
             @if ($message !== null && $message !== '')
-                {!! $message !!}
+                {{-- [SK-SEC-020c | 2026-12-19] Pehle message raw (unescaped) print hota tha: message= mein user ka text aata to XSS. Ab escape; HTML chahiye to slot use karein --}}
+                {{ $message }}
             @else
                 {{ $slot }}
             @endif
